@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2D6A4D">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Кухонный помощник</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&family=Golos+Text:wght@400;500;600&display=swap">
+<style>
+/* Wall-mounted kitchen panel: left rail = clock + today's КБЖУ, right = assistant on top, working tabs below */
+:root {
+  --bg: #E9EFEA; --surface: #F8FBF8; --surface-2: #EEF3EF; --ink: #1B2925; --muted: #5A6B65; --line: #D3DDD7;
+  --accent: #2D6A4D; --accent-ink: #FFFFFF; --accent-soft: #D8E8DF;
+  --prot: #8C3A6C; --fat: #B9800C; --carb: #3F6FA0; --warn: #B8432F;
+  --font-display: "Rubik", "Roboto", "Segoe UI", sans-serif;
+  --font-body: "Golos Text", "Roboto", "Segoe UI", sans-serif;
+  --r: 18px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #101614; --surface: #18211E; --surface-2: #1F2A26; --ink: #E4EDE8; --muted: #93A59E; --line: #2B3833;
+  --accent: #72C297; --accent-ink: #0E1A15; --accent-soft: #23392F; --prot: #DA86B9; --fat: #E4B24C; --carb: #86B1DE; --warn: #F08A72;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #101614; --surface: #18211E; --surface-2: #1F2A26; --ink: #E4EDE8; --muted: #93A59E; --line: #2B3833;
+  --accent: #72C297; --accent-ink: #0E1A15; --accent-soft: #23392F; --prot: #DA86B9; --fat: #E4B24C; --carb: #86B1DE; --warn: #F08A72;
+  color-scheme: dark }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.app {
+  display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 18px; min-height: 100%;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+@media (max-width: 820px) { .app { grid-template-columns: minmax(0, 1fr); } }
+
+.rail { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.clock-time { font-family: var(--font-display); font-weight: 500; font-size: 64px; line-height: 1; letter-spacing: -0.02em; }
+.clock-date { color: var(--muted); font-size: 15px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+.chip.ok { color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft); }
+.chip.bad { color: var(--warn); border-color: var(--warn); background: transparent; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+.gauge { display: flex; flex-direction: column; gap: 14px; }
+.gauge-head { display: flex; align-items: center; gap: 14px; }
+.ring { width: 120px; height: 120px; flex: none; }
+.label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.big { font-family: var(--font-display); font-size: 28px; font-weight: 500; line-height: 1.1; }
+.bars { display: flex; flex-direction: column; gap: 11px; }
+.bar-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: baseline; }
+.bar-row .name { font-weight: 500; }
+.bar-row .val { color: var(--muted); font-size: 14px; }
+.track { grid-column: 1 / -1; height: 10px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.fill { height: 100%; border-radius: 6px; transition: width .4s ease; }
+.fill.over { background-image: repeating-linear-gradient(45deg, transparent 0 6px, rgba(255,255,255,.35) 6px 12px); }
+.remain { font-size: 14px; color: var(--muted); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); padding: 10px 16px; font-weight: 500; min-height: 46px; }
+.btn:active { background: var(--surface-2); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.ghost { background: transparent; }
+.btn.small { min-height: 38px; padding: 6px 12px; font-size: 14px; border-radius: 10px; }
+.btn[disabled] { opacity: .5; }
+.photo-btn { min-height: 68px; font-size: 18px; border-radius: var(--r); }
+.photo-btn svg { width: 26px; height: 26px; }
+.row { display: flex; gap: 8px; }
+.row > .btn { flex: 1; }
+
+.main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.assistant { display: flex; flex-direction: column; gap: 12px; }
+.ask-row { display: flex; gap: 12px; align-items: center; }
+.orb { width: 76px; height: 76px; flex: none; border-radius: 50%; border: none; background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; position: relative; }
+.orb svg { width: 32px; height: 32px; }
+.orb::after { content: ""; position: absolute; top: -6px; left: -6px; right: -6px; bottom: -6px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; }
+.orb.listening::after { animation: pulse 1.4s ease-out infinite; }
+.orb.thinking { background: var(--surface-2); color: var(--accent); }
+.orb.thinking svg { animation: spin 1.2s linear infinite; }
+@keyframes pulse { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .orb.listening::after, .orb.thinking svg { animation: none; } }
+.ask-form { flex: 1; display: flex; gap: 8px; min-width: 0; }
+.ask-input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--surface-2); border-radius: 14px; padding: 12px 14px; font-size: 17px; }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.quick button { border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: 8px 14px; font-size: 14px; }
+.answer { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 60px; }
+.say { font-family: var(--font-display); font-size: 22px; line-height: 1.3; max-width: 62ch; }
+.details { color: var(--muted); white-space: pre-wrap; max-width: 70ch; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.muted { color: var(--muted); }
+.err { color: var(--warn); }
+
+.analysis { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; }
+@media (max-width: 560px) { .analysis { grid-template-columns: minmax(0, 1fr); } }
+.analysis img { width: 140px; height: 140px; max-width: 100%; object-fit: cover; border-radius: 14px; background: var(--surface-2); }
+.items { width: 100%; border-collapse: collapse; font-size: 15px; }
+.items th { text-align: right; font-weight: 500; color: var(--muted); font-size: 12px; text-transform: uppercase; padding: 4px 6px; }
+.items th:first-child, .items td:first-child { text-align: left; padding-left: 0; }
+.items td { text-align: right; padding: 6px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.items tfoot td { font-weight: 600; }
+.table-wrap { overflow-x: auto; }
+.portion { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.portion button { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 7px 11px; font-size: 14px; }
+.portion button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+.board { padding: 0; display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.tabs { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tabs button { border: none; background: transparent; padding: 10px 14px; border-radius: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
+.tabs .count { font-size: 12px; margin-left: 4px; }
+.panel { padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.panel h2 { font-family: var(--font-display); font-weight: 500; font-size: 22px; margin: 0; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.banner { background: var(--accent-soft); border-radius: 12px; padding: 10px 14px; font-size: 15px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.meal { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 14px; padding: 12px 0; border-top: 1px solid var(--line); align-items: start; }
+.meal:first-child { border-top: none; }
+.meal .time { font-family: var(--font-display); color: var(--muted); }
+.meal .title { font-weight: 500; }
+.meal .kcal { font-family: var(--font-display); font-weight: 500; text-align: right; white-space: nowrap; }
+.meal .advice { grid-column: 2 / -1; color: var(--muted); font-size: 14px; }
+.meal .acts { grid-column: 2 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+.macros { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.macros i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.tag { font-size: 11px; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 0 5px; margin-left: 6px; }
+.empty { color: var(--muted); padding: 16px 0; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+
+.week { display: flex; gap: 8px; align-items: flex-end; height: 120px; padding-top: 8px; }
+.week .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; min-width: 0; }
+.week .b { width: 100%; max-width: 38px; border-radius: 6px 6px 2px 2px; background: var(--accent); min-height: 2px; }
+.week .b.over { background: var(--warn); }
+.week .b.today { outline: 2px solid var(--ink); outline-offset: 1px; }
+.week .d { font-size: 12px; color: var(--muted); }
+.week .v { font-size: 11px; color: var(--muted); }
+
+.recipe { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 24px; }
+@media (max-width: 720px) { .recipe { grid-template-columns: minmax(0, 1fr); } }
+.recipe ul { margin: 0; padding-left: 20px; }
+.recipe ul li { margin-bottom: 6px; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.steps button { width: 100%; text-align: left; border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 10px 12px; display: flex; gap: 10px; }
+.steps button b { font-family: var(--font-display); color: var(--accent); font-weight: 500; flex: none; }
+.steps button.reading { border-color: var(--accent); background: var(--accent-soft); }
+.meta { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+
+.shop-group h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 10px 0 4px; font-weight: 500; }
+.shop-item { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.shop-item input { width: 24px; height: 24px; accent-color: var(--accent); flex: none; }
+.shop-item label { flex: 1; min-width: 0; }
+.shop-item.done label { text-decoration: line-through; color: var(--muted); }
+.shop-item .qty { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.add-row { display: flex; gap: 8px; }
+.add-row input, .field input, .field select { border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.add-row input { flex: 1; }
+
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field.wide { grid-column: 1 / -1; }
+.norms { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.norm { background: var(--surface-2); border-radius: 12px; padding: 12px; }
+.note { font-size: 14px; color: var(--muted); margin: 0; max-width: 70ch; }
+hr { border: none; border-top: 1px solid var(--line); margin: 6px 0; width: 100%; }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 12px; font-size: 15px; z-index: 20; max-width: calc(100% - 32px); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div>
+      <div class="clock-time num" id="clock">--:--</div>
+      <div class="clock-date" id="date"></div>
+      <div class="chips" id="status-chips"></div>
+    </div>
+    <section class="card gauge" aria-label="Сегодня съедено">
+      <div class="gauge-head">
+        <svg class="ring" id="ring" viewBox="0 0 128 128" role="img"></svg>
+        <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+          <span class="label">Калории</span>
+          <span class="big num" id="kcal-line">0</span>
+          <span class="muted num" id="kcal-norm"></span>
+        </div>
+      </div>
+      <div class="bars" id="bars"></div>
+      <div class="remain" id="remain"></div>
+    </section>
+    <button class="btn primary photo-btn" id="photo-btn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      Сфотографировать еду
+    </button>
+    <input type="file" id="photo-input" accept="image/*" capture="environment" hidden>
+    <div class="row">
+      <button class="btn small" id="voice-btn" type="button">Голос: вкл</button>
+      <button class="btn small" id="full-btn" type="button">Во весь экран</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <section class="card assistant" aria-label="Голосовой помощник">
+      <div class="ask-row">
+        <button class="orb" id="orb" type="button" aria-label="Говорить">
+          <svg id="orb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+        </button>
+        <form class="ask-form" id="ask-form">
+          <input class="ask-input" id="ask-input" type="text" autocomplete="off" placeholder="Спросите: «что приготовить на ужин?»">
+          <button class="btn primary" type="submit" id="ask-send">Спросить</button>
+        </form>
+      </div>
+      <div class="quick" id="quick"></div>
+      <div class="answer" id="answer" aria-live="polite"></div>
+    </section>
+    <section class="card board">
+      <nav class="tabs" role="tablist" id="tabs"></nav>
+      <div class="panel" id="panel"></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+"use strict";
+
+/* ================= helpers ================= */
+var $ = function (s) { return document.querySelector(s); };
+function h(tag, attrs) {
+  var e = document.createElement(tag);
+  attrs = attrs || {};
+  Object.keys(attrs).forEach(function (k) {
+    var v = attrs[k];
+    if (v == null || v === false) return;
+    if (k === "class") e.className = v;
+    else if (k.indexOf("on") === 0 && typeof v === "function") e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, "");
+    else e.setAttribute(k, String(v));
+  });
+  for (var i = 2; i < arguments.length; i++) add(e, arguments[i]);
+  return e;
+}
+function add(e, kid) {
+  if (kid == null || kid === false) return;
+  if (Array.isArray(kid)) { kid.forEach(function (k) { add(e, k); }); return; }
+  e.appendChild(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+}
+function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+function num(v) { var n = Math.round(Number(v)); return isFinite(n) && n > 0 ? n : 0; }
+function str(v, max) { return (v == null ? "" : String(v)).slice(0, max || 400); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function dateKey(d) { d = d || new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function nowHM() { var d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+function uid() { return Math.random().toString(36).slice(2, 10); }
+var toastT;
+function toast(msg) { var t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3500); }
+function mealSlot(hm) { var hh = Number(hm.slice(0, 2)); return hh < 11 ? "завтрак" : hh < 12 ? "второй завтрак" : hh < 16 ? "обед" : hh < 18 ? "перекус" : "ужин"; }
+
+/* ================= storage (on this tablet) ================= */
+var LS = {
+  get: function (k, def) { try { var v = localStorage.getItem("kp-" + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
+  set: function (k, v) { try { localStorage.setItem("kp-" + k, JSON.stringify(v)); } catch (e) { toast("Не удалось сохранить: память браузера заполнена"); } },
+  del: function (k) { try { localStorage.removeItem("kp-" + k); } catch (e) {} },
+};
+function cleanupOldDays() {
+  try {
+    var limit = new Date(); limit.setDate(limit.getDate() - 90); var lk = "kp-day-" + dateKey(limit);
+    for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf("kp-day-") === 0 && k < lk) localStorage.removeItem(k); }
+  } catch (e) {}
+}
+
+/* ================= state ================= */
+var DEFAULT_PROFILE = { sex: "f", age: 30, height: 165, weight: 60, activity: 1.375, goal: "keep" };
+var DEFAULT_SETTINGS = { provider: "openai", key: "", model: "gpt-4.1-mini", baseUrl: "https://api.openai.com/v1", voice: true, voiceName: "", rate: 1, theme: "auto" };
+var DEMO_MEALS = [
+  { id: "demo1", time: "08:15", name: "Овсянка с бананом и грецкими орехами", kcal: 410, p: 12, f: 14, c: 60, advice: "Хороший старт по углеводам. Белка мало: в обед добавьте 120–150 г курицы, рыбы или творога.", demo: true },
+  { id: "demo2", time: "11:30", name: "Греческий йогурт с ягодами", kcal: 180, p: 15, f: 5, c: 19, demo: true },
+];
+var state = {
+  profile: Object.assign({}, DEFAULT_PROFILE, LS.get("profile", {})),
+  settings: Object.assign({}, DEFAULT_SETTINGS, LS.get("settings", {})),
+  started: LS.get("started", false),
+  dayKey: dateKey(),
+  meals: [],
+  plan: Object.assign({ menu: null, recipe: null, shopping: [] }, LS.get("plan", {})),
+  tab: "today", history: [], busy: false, analysis: null, answer: null,
+};
+state.meals = LS.get("day-" + state.dayKey, { meals: [] }).meals || [];
+function saveDay() { LS.set("day-" + state.dayKey, { meals: state.meals }); }
+function savePlan() { LS.set("plan", state.plan); }
+function saveProfile() { LS.set("profile", state.profile); }
+function saveSettings() { LS.set("settings", state.settings); }
+function markStarted() { if (!state.started) { state.started = true; LS.set("started", true); } }
+
+var ACT = { "1.2": "минимальная", "1.375": "лёгкая (1–3 тренировки)", "1.55": "средняя (3–5 тренировок)", "1.725": "высокая (6–7 тренировок)" };
+var GOAL = { lose: "снижение веса", keep: "поддержание", gain: "набор массы" };
+function norms(p) {
+  var w = Number(p.weight) || 60, ht = Number(p.height) || 165, a = Number(p.age) || 30;
+  var bmr = 10 * w + 6.25 * ht - 5 * a + (p.sex === "m" ? 5 : -161);
+  var k = { lose: 0.85, keep: 1, gain: 1.1 }[p.goal] || 1;
+  var kcal = Math.round(bmr * (Number(p.activity) || 1.375) * k / 10) * 10;
+  var prot = Math.round(w * (p.goal === "lose" ? 1.8 : p.goal === "gain" ? 1.7 : 1.5));
+  var fat = Math.round(w * 0.9);
+  return { kcal: kcal, p: prot, f: fat, c: Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4)) };
+}
+function shownMeals() { return !state.started && !state.meals.length ? DEMO_MEALS : state.meals; }
+function totals(list) { return list.reduce(function (t, m) { return { kcal: t.kcal + num(m.kcal), p: t.p + num(m.p), f: t.f + num(m.f), c: t.c + num(m.c) }; }, { kcal: 0, p: 0, f: 0, c: 0 }); }
+
+/* ================= AI (OpenAI or Claude, with the key stored on this tablet) ================= */
+var SYSTEM = "Ты — голосовой помощник по питанию на кухонном экране умного дома. Отвечай по-русски, дружелюбно и по делу, без морализаторства. Это не медицинская консультация: при болезнях советуй обратиться к врачу. Всегда отвечай одним JSON-объектом без пояснений вокруг.";
+
+function aiError(code, message) { return { code: code, message: message }; }
+function parseJSON(text) {
+  text = String(text || "").trim();
+  try { return JSON.parse(text); } catch (e) {}
+  var a = text.indexOf("{"), b = text.lastIndexOf("}");
+  if (a >= 0 && b > a) { try { return JSON.parse(text.slice(a, b + 1)); } catch (e) {} }
+  throw aiError("bad_json", "Ответ получился неполным. Попробуйте ещё раз.");
+}
+function httpError(status, body) {
+  var msg = "";
+  try { var j = JSON.parse(body); msg = (j.error && (j.error.message || j.error.type)) || ""; } catch (e) {}
+  var code = "";
+  try { code = JSON.parse(body).error.code || ""; } catch (e) {}
+  if (status === 401) return aiError("auth", "Ключ не подходит. Проверьте его в Настройках.");
+  if (status === 403 && /region|country|territor/i.test(msg + code)) return aiError("region", "Сервис недоступен в вашем регионе. В Настройках можно указать адрес совместимого прокси.");
+  if (status === 403) return aiError("forbidden", "Доступ запрещён: " + (msg || "проверьте ключ и права проекта."));
+  if (status === 404) return aiError("model", "Модель не найдена. Укажите другую модель в Настройках.");
+  if (status === 429) return aiError("limit", /quota|billing|balance|credit/i.test(msg + code) ? "На счёте закончились деньги или исчерпана квота. Пополните баланс у поставщика ключа." : "Слишком много запросов. Подождите минуту.");
+  if (status === 400 && /image/i.test(msg)) return aiError("image", "Эта модель не принимает фото. Выберите модель с поддержкой изображений (например, gpt-4.1-mini).");
+  if (status >= 500) return aiError("server", "Сервис ИИ временно не отвечает. Попробуйте чуть позже.");
+  return aiError("http", "Ошибка " + status + (msg ? ": " + msg : ""));
+}
+function aiJSON(prompt, imageDataUrl, signal) {
+  var s = state.settings;
+  if (!s.key) return Promise.reject(aiError("no_key", "Нужен ключ API. Откройте вкладку «Настройки»."));
+  var url, headers, body;
+  if (s.provider === "claude") {
+    url = "https://api.anthropic.com/v1/messages";
+    headers = { "content-type": "application/json", "x-api-key": s.key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" };
+    var content = [];
+    if (imageDataUrl) content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: imageDataUrl.split(",")[1] } });
+    content.push({ type: "text", text: prompt });
+    body = { model: s.model || "claude-sonnet-5-5", max_tokens: 2500, system: SYSTEM, messages: [{ role: "user", content: content }] };
+  } else {
+    url = (s.baseUrl || DEFAULT_SETTINGS.baseUrl).replace(/\/+$/, "") + "/chat/completions";
+    headers = { "Content-Type": "application/json", "Authorization": "Bearer " + s.key };
+    var userContent = imageDataUrl ? [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: imageDataUrl } }] : prompt;
+    body = { model: s.model || DEFAULT_SETTINGS.model, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: userContent }], response_format: { type: "json_object" } };
+  }
+  return fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body), signal: signal })
+    .catch(function (e) {
+      if (e && e.name === "AbortError") throw aiError("cancelled", "");
+      throw aiError("network", navigator.onLine === false ? "Нет интернета. Проверьте Wi-Fi." : "Не удалось связаться с сервисом ИИ. Проверьте интернет и адрес сервера в Настройках.");
+    })
+    .then(function (res) {
+      return res.text().then(function (t) {
+        if (!res.ok) throw httpError(res.status, t);
+        var j; try { j = JSON.parse(t); } catch (e) { throw aiError("bad_json", "Сервер вернул непонятный ответ."); }
+        var text = s.provider === "claude"
+          ? (j.content || []).filter(function (c) { return c.type === "text"; }).map(function (c) { return c.text; }).join("")
+          : (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "";
+        return parseJSON(text);
+      });
+    });
+}
+
+/* shrink a photo before sending: faster on Wi-Fi and cheaper */
+function shrinkImage(file, maxSide) {
+  return new Promise(function (resolve, reject) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+      var c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); reject(aiError("image", "Не удалось открыть фото. Попробуйте снять ещё раз.")); };
+    img.src = url;
+  });
+}
+
+/* ================= speech: Android's own recognizer and voice ================= */
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var synth = window.speechSynthesis || null;
+function ruVoices() { return synth ? synth.getVoices().filter(function (v) { return /^ru/i.test(v.lang); }) : []; }
+function pickVoice() { var vs = ruVoices(); return vs.filter(function (v) { return v.name === state.settings.voiceName; })[0] || vs[0] || null; }
+function stopSpeech() { if (synth) synth.cancel(); }
+function speakLines(lines, onLine) {
+  if (!synth || !state.settings.voice) return;
+  stopSpeech();
+  var v = pickVoice();
+  lines.forEach(function (text, i) {
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "ru-RU"; if (v) u.voice = v; u.rate = Number(state.settings.rate) || 1;
+    if (onLine) { u.onstart = function () { onLine(i); }; u.onend = function () { if (i === lines.length - 1) onLine(-1); }; }
+    synth.speak(u);
+  });
+}
+function speak(text) { if (text) speakLines([text]); }
+if (synth && "onvoiceschanged" in synth) synth.onvoiceschanged = function () { if (state.tab === "settings") renderPanel(); };
+
+var rec = null, recText = "", listening = false;
+function startListening() {
+  if (!SR) { $("#ask-input").focus(); toast("Голосовой ввод не поддерживается. Нажмите микрофон на клавиатуре."); return; }
+  if (listening) { try { rec.stop(); } catch (e) {} return; }
+  stopSpeech();
+  rec = new SR(); rec.lang = "ru-RU"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  recText = "";
+  rec.onstart = function () { listening = true; $("#orb").classList.add("listening"); $("#ask-input").placeholder = "Слушаю…"; };
+  rec.onresult = function (e) {
+    var fin = "", tmp = "";
+    for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript; else tmp += e.results[i][0].transcript; }
+    recText = fin; $("#ask-input").value = (fin + " " + tmp).trim();
+  };
+  rec.onerror = function (e) {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") toast("Разрешите доступ к микрофону для этой страницы в настройках Chrome.");
+    else if (e.error === "network") toast("Для распознавания речи нужен интернет.");
+    else if (e.error !== "no-speech" && e.error !== "aborted") toast("Не расслышал. Попробуйте ещё раз.");
+  };
+  rec.onend = function () {
+    listening = false; $("#orb").classList.remove("listening"); $("#ask-input").placeholder = "Спросите: «что приготовить на ужин?»";
+    var q = (recText || $("#ask-input").value).trim();
+    if (q) { $("#ask-input").value = ""; ask(q); }
+  };
+  try { rec.start(); } catch (e) { toast("Микрофон занят. Попробуйте ещё раз."); }
+}
+
+/* ================= assistant ================= */
+function context() {
+  var p = state.profile, n = norms(p), list = state.meals, t = totals(list);
+  var lines = [
+    "Профиль: " + (p.sex === "m" ? "мужчина" : "женщина") + ", " + p.age + " лет, рост " + p.height + " см, вес " + p.weight + " кг, активность: " + (ACT[String(p.activity)] || p.activity) + ", цель: " + GOAL[p.goal] + ".",
+    "Суточная норма: " + n.kcal + " ккал, белки " + n.p + " г, жиры " + n.f + " г, углеводы " + n.c + " г.",
+    "Сейчас " + nowHM() + ", дата " + state.dayKey + ".",
+  ];
+  if (list.length) {
+    lines.push("Съедено сегодня:\n" + list.map(function (m) { return "- " + m.time + " " + m.name + ": " + num(m.kcal) + " ккал, Б " + num(m.p) + ", Ж " + num(m.f) + ", У " + num(m.c); }).join("\n"));
+    lines.push("Итого: " + t.kcal + " ккал, Б " + t.p + ", Ж " + t.f + ", У " + t.c + ". Осталось: " + (n.kcal - t.kcal) + " ккал, Б " + (n.p - t.p) + ", Ж " + (n.f - t.f) + ", У " + (n.c - t.c) + ".");
+  } else lines.push("Сегодня в дневнике пока ничего нет.");
+  if (state.plan.menu && state.plan.menu.meals && state.plan.menu.meals.length) lines.push("Текущее меню: " + state.plan.menu.meals.map(function (m) { return m.slot + ": " + m.name; }).join("; "));
+  if (state.plan.recipe) lines.push("Открытый рецепт: " + state.plan.recipe.title);
+  if (state.plan.shopping.length) lines.push("Список покупок: " + state.plan.shopping.map(function (i) { return i.name + (i.done ? " (куплено)" : ""); }).join(", "));
+  return lines.join("\n");
+}
+var ASK_FORMAT = 'Ответь ТОЛЬКО одним JSON-объектом:\n' +
+  '{"say": "1–3 коротких разговорных предложения для озвучки вслух",\n' +
+  ' "details": "необязательно: дополнительный текст для экрана, до 600 символов, без markdown",\n' +
+  ' "action": "none" | "menu" | "recipe" | "shopping" | "log",\n' +
+  ' "menu": {"title": "...", "meals": [{"slot": "Завтрак", "name": "...", "kcal": 0, "p": 0, "f": 0, "c": 0, "note": "коротко"}]},\n' +
+  ' "recipe": {"title": "...", "time_min": 0, "servings": 0, "kcal": 0, "p": 0, "f": 0, "c": 0, "ingredients": [{"name": "...", "qty": "200 г"}], "steps": ["..."]},\n' +
+  ' "shopping": {"mode": "replace" | "add", "items": [{"name": "...", "qty": "...", "group": "Овощи и фрукты | Молочное | Мясо и рыба | Бакалея | Хлеб | Другое"}]},\n' +
+  ' "log": {"name": "...", "kcal": 0, "p": 0, "f": 0, "c": 0}}\n' +
+  'Включай только поле, которое соответствует action. КБЖУ в recipe — на одну порцию.\n' +
+  'action "menu" — просят подобрать меню (на остаток дня или на день, попадая в норму, из обычных продуктов из российских магазинов); ' +
+  '"recipe" — просят рецепт или «что приготовить» (выбери одно блюдо); ' +
+  '"shopping" — просят список покупок (по текущему меню или рецепту, если они есть; mode "add" — если просят добавить продукты); ' +
+  '"log" — пользователь говорит, что съел что-то (оцени КБЖУ по типичной порции); иначе "none".';
+
+var askCtl = null, photoCtl = null;
+function newCtl() { return window.AbortController ? new AbortController() : { signal: undefined, abort: function () {} }; }
+function ask(question) {
+  question = str(question, 600).trim();
+  if (!question) return;
+  if (askCtl) askCtl.abort(); askCtl = newCtl();
+  var ctl = askCtl;
+  stopSpeech(); state.analysis = null;
+  state.answer = { say: "Думаю…", pending: true, q: question };
+  setBusy(true); renderAnswer();
+  var hist = state.history.slice(-4).map(function (x) { return "Пользователь: " + x.q + "\nПомощник: " + x.a; }).join("\n");
+  var prompt = context() + "\n" + (hist ? "\nНедавний разговор:\n" + hist + "\n" : "") + "\nЗапрос пользователя: «" + question + "»\n\n" + ASK_FORMAT;
+  aiJSON(prompt, null, ctl.signal).then(function (r) {
+    if (ctl !== askCtl) return;
+    applyAnswer(r || {}, question);
+  }).catch(function (e) {
+    if (ctl !== askCtl || (e && e.code === "cancelled")) return;
+    state.answer = { error: (e && e.message) || "Что-то пошло не так.", code: e && e.code, q: question };
+  }).then(function () { if (ctl === askCtl) { setBusy(false); renderAnswer(); } });
+}
+function applyAnswer(r, q) {
+  var say = str(r.say, 500) || "Готово.";
+  state.answer = { say: say, details: str(r.details, 900), q: q };
+  state.history.push({ q: q, a: say });
+  var a = r.action;
+  if (a === "menu" && r.menu && Array.isArray(r.menu.meals)) {
+    state.plan.menu = { title: str(r.menu.title, 120) || "Меню", date: state.dayKey,
+      meals: r.menu.meals.slice(0, 8).map(function (m) { return { id: uid(), slot: str(m.slot, 40), name: str(m.name, 160), kcal: num(m.kcal), p: num(m.p), f: num(m.f), c: num(m.c), note: str(m.note, 200) }; }) };
+    savePlan(); state.tab = "menu";
+  } else if (a === "recipe" && r.recipe && r.recipe.title) {
+    var x = r.recipe;
+    state.plan.recipe = { title: str(x.title, 160), time_min: num(x.time_min), servings: num(x.servings), kcal: num(x.kcal), p: num(x.p), f: num(x.f), c: num(x.c),
+      ingredients: (Array.isArray(x.ingredients) ? x.ingredients : []).slice(0, 30).map(function (i) { return { name: str(i && i.name, 100), qty: str(i && i.qty, 40) }; }),
+      steps: (Array.isArray(x.steps) ? x.steps : []).slice(0, 20).map(function (s) { return str(s, 500); }) };
+    savePlan(); state.tab = "recipe";
+  } else if (a === "shopping" && r.shopping && Array.isArray(r.shopping.items)) {
+    var items = r.shopping.items.slice(0, 60).map(function (i) { return { id: uid(), name: str(i && i.name, 100), qty: str(i && i.qty, 40), group: str(i && i.group, 40) || "Другое", done: false }; }).filter(function (i) { return i.name; });
+    if (r.shopping.mode === "add") addShopping(items); else state.plan.shopping = items;
+    savePlan(); state.tab = "shop";
+  } else if (a === "log" && r.log && r.log.name) {
+    addMeal({ name: str(r.log.name, 160), kcal: num(r.log.kcal), p: num(r.log.p), f: num(r.log.f), c: num(r.log.c), source: "voice" });
+    state.tab = "today";
+  }
+  renderTabs(); renderPanel(); speak(say);
+}
+function addMeal(m) {
+  markStarted();
+  state.meals = state.meals.concat([Object.assign({ id: uid(), time: nowHM() }, m)]);
+  saveDay(); renderRail(); renderTabs(); if (state.tab === "today") renderPanel();
+}
+function addShopping(items) {
+  var have = {}; state.plan.shopping.forEach(function (i) { have[i.name.toLowerCase()] = 1; });
+  items.forEach(function (i) { var k = i.name.toLowerCase(); if (!have[k]) { state.plan.shopping.push(i); have[k] = 1; } });
+}
+
+/* ================= photo ================= */
+function analyzePhoto(file) {
+  if (!file) return;
+  if (!state.settings.key) { state.answer = { error: "Чтобы считать еду по фото, вставьте ключ API во вкладке «Настройки».", code: "no_key" }; renderAnswer(); return; }
+  if (askCtl) askCtl.abort(); if (photoCtl) photoCtl.abort();
+  photoCtl = newCtl(); var ctl = photoCtl;
+  stopSpeech(); state.answer = null;
+  state.analysis = { img: "", data: null, mult: 1, pending: true };
+  setBusy(true); renderAnswer();
+  var slot = mealSlot(nowHM());
+  shrinkImage(file, 1280).then(function (dataUrl) {
+    if (ctl !== photoCtl) return;
+    state.analysis.img = dataUrl; renderAnswer();
+    var prompt = "На фото — еда пользователя (вероятно, " + slot + "). Определи блюда и продукты, оцени вес каждой порции в граммах по визуальным подсказкам (размер тарелки, приборы, толщина) и посчитай КБЖУ по типичным значениям.\n\n" + context() +
+      "\n\nДай рекомендацию с учётом суточной нормы и того, что уже съедено: чего не хватает или многовато, что добавить в следующие приёмы пищи.\n" +
+      'Ответь ТОЛЬКО JSON:\n{"name": "короткое название приёма пищи", "items": [{"name": "продукт", "grams": 150, "kcal": 0, "p": 0, "f": 0, "c": 0}], "confidence": "высокая" | "средняя" | "низкая", "advice": "2–3 предложения", "say": "1–2 коротких предложения для озвучки: сколько калорий и главный совет"}\n' +
+      'Если еды на фото нет: {"name": "", "items": [], "advice": "что видно на фото", "say": "Не вижу на фото еды."}';
+    return aiJSON(prompt, dataUrl, ctl.signal).then(function (r) {
+      if (ctl !== photoCtl) return;
+      var items = (Array.isArray(r && r.items) ? r.items : []).slice(0, 20).map(function (i) { return { name: str(i && i.name, 100), grams: num(i && i.grams), kcal: num(i && i.kcal), p: num(i && i.p), f: num(i && i.f), c: num(i && i.c) }; });
+      state.analysis.data = { name: str(r.name, 160), items: items, confidence: str(r.confidence, 20), advice: str(r.advice, 700), say: str(r.say, 300) };
+      state.analysis.pending = false;
+      speak(state.analysis.data.say);
+    });
+  }).catch(function (e) {
+    if (ctl !== photoCtl || (e && e.code === "cancelled")) return;
+    state.analysis.pending = false; state.analysis.error = (e && e.message) || "Не получилось разобрать фото.";
+  }).then(function () { if (ctl === photoCtl) { setBusy(false); renderAnswer(); } });
+}
+
+/* ================= render: rail ================= */
+var MAC = [{ k: "p", name: "Белки", color: "var(--prot)" }, { k: "f", name: "Жиры", color: "var(--fat)" }, { k: "c", name: "Углеводы", color: "var(--carb)" }];
+var NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, a) { var e = document.createElementNS(NS, tag); Object.keys(a).forEach(function (k) { e.setAttribute(k, a[k]); }); return e; }
+function renderRail() {
+  var n = norms(state.profile), t = totals(shownMeals()), frac = n.kcal ? t.kcal / n.kcal : 0, over = frac > 1.05;
+  var svg = $("#ring"), R = 54, C = 2 * Math.PI * R;
+  clear(svg);
+  svg.appendChild(svgEl("circle", { cx: 64, cy: 64, r: R, fill: "none", stroke: "var(--surface-2)", "stroke-width": 12 }));
+  svg.appendChild(svgEl("circle", { cx: 64, cy: 64, r: R, fill: "none", stroke: over ? "var(--warn)" : "var(--accent)", "stroke-width": 12, "stroke-linecap": "round", "stroke-dasharray": (Math.min(frac, 1) * C) + " " + C, transform: "rotate(-90 64 64)" }));
+  var pct = svgEl("text", { x: 64, y: 67, "text-anchor": "middle", "font-size": 28, "font-weight": 500, fill: "var(--ink)", "font-family": "Rubik, Roboto, sans-serif" }); pct.textContent = Math.round(frac * 100) + "%";
+  var sub = svgEl("text", { x: 64, y: 87, "text-anchor": "middle", "font-size": 11, fill: "var(--muted)" }); sub.textContent = "от нормы";
+  svg.appendChild(pct); svg.appendChild(sub);
+  svg.setAttribute("aria-label", "Съедено " + t.kcal + " из " + n.kcal + " ккал");
+  $("#kcal-line").textContent = t.kcal.toLocaleString("ru-RU");
+  $("#kcal-norm").textContent = "из " + n.kcal.toLocaleString("ru-RU") + " ккал";
+  var bars = $("#bars"); clear(bars);
+  MAC.forEach(function (m) {
+    var f = n[m.k] ? t[m.k] / n[m.k] : 0;
+    var fill = h("div", { class: "fill" + (f > 1.05 ? " over" : "") }); fill.style.width = Math.min(f, 1) * 100 + "%"; fill.style.backgroundColor = m.color;
+    bars.appendChild(h("div", { class: "bar-row" }, h("span", { class: "name" }, m.name), h("span", { class: "val num" }, t[m.k] + " / " + n[m.k] + " г"), h("div", { class: "track" }, fill)));
+  });
+  var left = n.kcal - t.kcal;
+  $("#remain").textContent = !state.started && !state.meals.length ? "Показан пример. Добавьте свою еду, и цифры станут вашими."
+    : left >= 0 ? "Осталось " + left + " ккал: белки " + Math.max(0, n.p - t.p) + " г, жиры " + Math.max(0, n.f - t.f) + " г, углеводы " + Math.max(0, n.c - t.c) + " г."
+    : "Норма превышена на " + (-left) + " ккал.";
+}
+function tickClock() {
+  var d = new Date();
+  $("#clock").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes());
+  var ds = d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
+  $("#date").textContent = ds.charAt(0).toUpperCase() + ds.slice(1);
+  if (dateKey() !== state.dayKey) { state.dayKey = dateKey(); state.meals = LS.get("day-" + state.dayKey, { meals: [] }).meals || []; renderRail(); renderTabs(); renderPanel(); }
+}
+function renderChips() {
+  var box = $("#status-chips"); clear(box);
+  if (!state.settings.key) box.appendChild(h("span", { class: "chip bad" }, "Нет ключа ИИ"));
+  if (navigator.onLine === false) box.appendChild(h("span", { class: "chip bad" }, "Нет интернета"));
+  if (wake) box.appendChild(h("span", { class: "chip ok" }, "Экран не гаснет"));
+}
+
+/* ================= render: answer ================= */
+function greeting() { var hh = new Date().getHours(); return hh < 5 ? "Доброй ночи" : hh < 12 ? "Доброе утро" : hh < 18 ? "Добрый день" : "Добрый вечер"; }
+function goSettings() { state.tab = "settings"; renderTabs(); renderPanel(); }
+function renderAnswer() {
+  var box = $("#answer"); clear(box);
+  if (state.analysis) { box.appendChild(renderAnalysis(state.analysis)); return; }
+  var a = state.answer;
+  if (!a) {
+    if (!state.settings.key) {
+      box.appendChild(h("div", { class: "say" }, greeting() + "! Чтобы я заработал, вставьте ключ API."));
+      box.appendChild(h("div", { class: "tools" }, h("button", { class: "btn primary", type: "button", onclick: goSettings }, "Открыть настройки")));
+      return;
+    }
+    box.appendChild(h("div", { class: "say" }, greeting() + "! Сфотографируйте тарелку — посчитаю КБЖУ и подскажу, что съесть дальше."));
+    box.appendChild(h("div", { class: "details" }, "Нажмите на микрофон и скажите, например: «подбери меню на остаток дня» или «я съела два яйца и тост»."));
+    return;
+  }
+  if (a.q) box.appendChild(h("div", { class: "muted", style: "font-size:14px" }, "«" + a.q + "»"));
+  if (a.error) {
+    box.appendChild(h("div", { class: "say err" }, a.error));
+    var tl = h("div", { class: "tools" });
+    if (a.q) tl.appendChild(h("button", { class: "btn small", type: "button", onclick: function () { ask(a.q); } }, "Повторить"));
+    if (/no_key|auth|model|region|forbidden|image/.test(a.code || "")) tl.appendChild(h("button", { class: "btn small", type: "button", onclick: goSettings }, "Настройки"));
+    box.appendChild(tl); return;
+  }
+  box.appendChild(h("div", { class: "say" + (a.pending ? " muted" : "") }, a.say));
+  if (a.details) box.appendChild(h("div", { class: "details" }, a.details));
+  var tools = h("div", { class: "tools" });
+  if (a.pending) tools.appendChild(h("button", { class: "btn small ghost", type: "button", onclick: cancelAll }, "Остановить"));
+  else if (synth && state.settings.voice) tools.appendChild(h("button", { class: "btn small ghost", type: "button", onclick: function () { speak(a.say); } }, "Повторить вслух"));
+  box.appendChild(tools);
+}
+function cancelAll() { if (askCtl) askCtl.abort(); if (photoCtl) photoCtl.abort(); askCtl = photoCtl = null; state.answer = null; state.analysis = null; setBusy(false); renderAnswer(); }
+function renderAnalysis(an) {
+  var wrap = h("div", { class: "analysis" }, an.img ? h("img", { src: an.img, alt: "Фото еды" }) : h("div", { style: "width:140px;height:140px;border-radius:14px;background:var(--surface-2)" }));
+  var right = h("div", { style: "display:flex;flex-direction:column;gap:10px;min-width:0" });
+  wrap.appendChild(right);
+  if (an.pending) { right.appendChild(h("div", { class: "say muted" }, "Смотрю на тарелку и считаю…")); right.appendChild(h("div", { class: "tools" }, h("button", { class: "btn small ghost", type: "button", onclick: cancelAll }, "Отмена"))); return wrap; }
+  if (an.error) {
+    right.appendChild(h("div", { class: "say err" }, an.error));
+    right.appendChild(h("div", { class: "tools" }, h("button", { class: "btn small", type: "button", onclick: function () { $("#photo-input").click(); } }, "Другое фото"),
+      h("button", { class: "btn small ghost", type: "button", onclick: function () { state.analysis = null; renderAnswer(); } }, "Закрыть"))); return wrap;
+  }
+  var d = an.data, m = an.mult;
+  if (!d.items.length) {
+    right.appendChild(h("div", { class: "say" }, d.say || "Не вижу на фото еды.")); if (d.advice) right.appendChild(h("div", { class: "details" }, d.advice));
+    right.appendChild(h("div", { class: "tools" }, h("button", { class: "btn small", type: "button", onclick: function () { $("#photo-input").click(); } }, "Другое фото"))); return wrap;
+  }
+  var t = d.items.reduce(function (s, i) { return { g: s.g + i.grams, kcal: s.kcal + i.kcal, p: s.p + i.p, f: s.f + i.f, c: s.c + i.c }; }, { g: 0, kcal: 0, p: 0, f: 0, c: 0 });
+  function sc(v) { return Math.round(v * m); }
+  right.appendChild(h("div", { class: "say" }, (d.name || "Приём пищи") + ": " + sc(t.kcal) + " ккал"));
+  var tb = h("tbody");
+  d.items.forEach(function (i) { tb.appendChild(h("tr", {}, h("td", {}, i.name), h("td", {}, sc(i.grams)), h("td", {}, sc(i.kcal)), h("td", {}, sc(i.p)), h("td", {}, sc(i.f)), h("td", {}, sc(i.c)))); });
+  right.appendChild(h("div", { class: "table-wrap" }, h("table", { class: "items" },
+    h("thead", {}, h("tr", {}, h("th", {}, "Продукт"), h("th", {}, "г"), h("th", {}, "ккал"), h("th", {}, "Б"), h("th", {}, "Ж"), h("th", {}, "У"))), tb,
+    h("tfoot", {}, h("tr", {}, h("td", {}, "Итого"), h("td", {}, sc(t.g)), h("td", {}, sc(t.kcal)), h("td", {}, sc(t.p)), h("td", {}, sc(t.f)), h("td", {}, sc(t.c)))))));
+  var portion = h("div", { class: "portion" }, h("span", { class: "muted", style: "font-size:14px" }, "Порция:"));
+  [0.5, 0.75, 1, 1.25, 1.5].forEach(function (k) { portion.appendChild(h("button", { type: "button", "aria-pressed": String(k === m), onclick: function () { an.mult = k; renderAnswer(); } }, "×" + String(k).replace(".", ","))); });
+  right.appendChild(portion);
+  if (d.advice) right.appendChild(h("div", { class: "details" }, d.advice));
+  if (d.confidence) right.appendChild(h("div", { class: "muted", style: "font-size:13px" }, "Точность оценки по фото: " + d.confidence + ". Вес и КБЖУ приблизительные."));
+  right.appendChild(h("div", { class: "tools" },
+    h("button", { class: "btn primary", type: "button", onclick: function () {
+      addMeal({ name: d.name || "Приём пищи", kcal: sc(t.kcal), p: sc(t.p), f: sc(t.f), c: sc(t.c), advice: d.advice, source: "photo" });
+      state.analysis = null; state.tab = "today"; state.answer = { say: "Записал в дневник. " + (d.say || "") };
+      renderAnswer(); renderTabs(); renderPanel(); toast("Добавлено в дневник");
+    } }, "Добавить в дневник"),
+    h("button", { class: "btn ghost", type: "button", onclick: function () { state.analysis = null; renderAnswer(); } }, "Не добавлять")));
+  return wrap;
+}
+
+/* ================= render: tabs ================= */
+var TABS = [{ id: "today", name: "Дневник" }, { id: "menu", name: "Меню" }, { id: "recipe", name: "Рецепт" }, { id: "shop", name: "Покупки" }, { id: "profile", name: "Мои нормы" }, { id: "settings", name: "Настройки" }];
+function renderTabs() {
+  var nav = $("#tabs"); clear(nav);
+  TABS.forEach(function (t) {
+    var cnt = t.id === "shop" ? state.plan.shopping.filter(function (i) { return !i.done; }).length : t.id === "today" ? state.meals.length : 0;
+    nav.appendChild(h("button", { role: "tab", type: "button", "aria-selected": String(state.tab === t.id), onclick: function () { state.tab = t.id; renderTabs(); renderPanel(); } }, t.name, cnt ? h("span", { class: "count num" }, cnt) : null));
+  });
+}
+function macrosLine(m) { return h("div", { class: "macros num" }, MAC.map(function (x) { var dot = h("i"); dot.style.background = x.color; return h("span", {}, dot, x.name.charAt(0) + " " + num(m[x.k]) + " г"); })); }
+function renderPanel() {
+  var p = $("#panel"); clear(p);
+  ({ today: panelToday, menu: panelMenu, recipe: panelRecipe, shop: panelShop, profile: panelProfile, settings: panelSettings }[state.tab] || panelToday)(p);
+}
+function panelToday(p) {
+  var list = shownMeals();
+  p.appendChild(h("div", { class: "panel-head" }, h("h2", {}, "Сегодня"), h("button", { class: "btn small", type: "button", onclick: function () { ask("Как я ем сегодня? Оцени и подскажи, что съесть до конца дня."); } }, "Оценить день")));
+  if (!state.started && !state.meals.length) p.appendChild(h("div", { class: "banner" }, h("span", {}, "Это пример дневника. Сфотографируйте свою еду или скажите, что съели, и пример исчезнет."),
+    h("button", { class: "btn small", type: "button", onclick: function () { markStarted(); renderRail(); renderPanel(); } }, "Убрать пример")));
+  if (!list.length) p.appendChild(h("div", { class: "empty" }, h("div", {}, "Пока ничего не записано."), h("button", { class: "btn primary", type: "button", onclick: function () { $("#photo-input").click(); } }, "Сфотографировать еду")));
+  else {
+    var box = h("div");
+    list.forEach(function (m) {
+      var del = h("button", { class: "btn small ghost", type: "button" }, "Удалить"), armed = false;
+      del.addEventListener("click", function () {
+        if (armed) { state.meals = state.meals.filter(function (x) { return x.id !== m.id; }); saveDay(); renderRail(); renderTabs(); renderPanel(); return; }
+        armed = true; del.textContent = "Точно удалить?"; setTimeout(function () { armed = false; del.textContent = "Удалить"; }, 3000);
+      });
+      box.appendChild(h("div", { class: "meal" }, h("div", { class: "time num" }, m.time),
+        h("div", {}, h("div", { class: "title" }, m.name, m.demo ? h("span", { class: "tag" }, "пример") : null), macrosLine(m)),
+        h("div", { class: "kcal num" }, num(m.kcal) + " ккал"),
+        m.advice ? h("div", { class: "advice" }, m.advice) : null,
+        m.demo ? null : h("div", { class: "acts" }, del)));
+    });
+    p.appendChild(box);
+  }
+  // last 7 days
+  var n = norms(state.profile), days = [], max = n.kcal;
+  for (var i = 6; i >= 0; i--) {
+    var d = new Date(); d.setDate(d.getDate() - i); var k = dateKey(d);
+    var meals = k === state.dayKey ? state.meals : (LS.get("day-" + k, { meals: [] }).meals || []);
+    var kc = totals(meals).kcal; max = Math.max(max, kc);
+    days.push({ k: k, kc: kc, label: d.toLocaleDateString("ru-RU", { weekday: "short" }) });
+  }
+  if (days.some(function (x) { return x.kc > 0; })) {
+    var week = h("div", { class: "week", role: "img", "aria-label": "Калории за 7 дней" });
+    days.forEach(function (x) {
+      var b = h("div", { class: "b" + (x.kc > n.kcal * 1.05 ? " over" : "") + (x.k === state.dayKey ? " today" : "") }); b.style.height = Math.max(2, x.kc / max * 90) + "px";
+      week.appendChild(h("div", { class: "col" }, h("span", { class: "v num" }, x.kc || ""), b, h("span", { class: "d" }, x.label)));
+    });
+    p.appendChild(h("hr")); p.appendChild(h("div", { class: "label" }, "Калории за неделю · норма " + n.kcal)); p.appendChild(week);
+  }
+}
+function panelMenu(p) {
+  var menu = state.plan.menu;
+  p.appendChild(h("div", { class: "panel-head" }, h("h2", {}, menu ? menu.title : "Меню"), h("div", { class: "tools" },
+    h("button", { class: "btn small", type: "button", onclick: function () { ask("Подбери меню на остаток дня, чтобы попасть в мою норму КБЖУ"); } }, "На остаток дня"),
+    h("button", { class: "btn small", type: "button", onclick: function () { ask("Подбери меню на завтра на весь день под мою норму"); } }, "На завтра"))));
+  if (!menu || !menu.meals || !menu.meals.length) { p.appendChild(h("div", { class: "empty" }, "Меню ещё не составлено. Нажмите кнопку выше или скажите «подбери меню».")); return; }
+  if (menu.date && menu.date !== state.dayKey) p.appendChild(h("div", { class: "muted", style: "font-size:14px" }, "Составлено " + menu.date.split("-").reverse().join(".")));
+  var box = h("div");
+  menu.meals.forEach(function (m) {
+    box.appendChild(h("div", { class: "meal" }, h("div", { class: "time", style: "font-size:14px" }, m.slot),
+      h("div", {}, h("div", { class: "title" }, m.name), macrosLine(m)), h("div", { class: "kcal num" }, m.kcal + " ккал"),
+      m.note ? h("div", { class: "advice" }, m.note) : null,
+      h("div", { class: "acts" }, h("button", { class: "btn small", type: "button", onclick: function () { ask("Дай рецепт: " + m.name); } }, "Рецепт"),
+        h("button", { class: "btn small ghost", type: "button", onclick: function () { addMeal({ name: m.name, kcal: m.kcal, p: m.p, f: m.f, c: m.c, source: "menu" }); toast("Записано в дневник"); } }, "Съела"))));
+  });
+  var t = totals(menu.meals);
+  p.appendChild(box);
+  p.appendChild(h("div", { class: "panel-head" }, h("span", { class: "muted num" }, "Всего по меню: " + t.kcal + " ккал · Б " + t.p + " · Ж " + t.f + " · У " + t.c),
+    h("button", { class: "btn small primary", type: "button", onclick: function () { ask("Составь список покупок для текущего меню"); } }, "Список покупок")));
+}
+function panelRecipe(p) {
+  var r = state.plan.recipe;
+  p.appendChild(h("div", { class: "panel-head" }, h("h2", {}, r ? r.title : "Рецепт"), h("button", { class: "btn small", type: "button", onclick: function () { ask("Что приготовить сейчас из простых продуктов, чтобы вписаться в мою норму?"); } }, "Предложи блюдо")));
+  if (!r) { p.appendChild(h("div", { class: "empty" }, "Спросите: «что приготовить на ужин?» или «рецепт сырников без сахара».")); return; }
+  p.appendChild(h("div", { class: "meta num" }, r.time_min ? h("span", {}, r.time_min + " мин") : null, r.servings ? h("span", {}, r.servings + " порц.") : null, r.kcal ? h("span", {}, r.kcal + " ккал на порцию") : null));
+  p.appendChild(macrosLine(r));
+  var stepBtns = [];
+  var steps = h("ol", { class: "steps" }, r.steps.map(function (s, i) {
+    var b = h("button", { type: "button", onclick: function () { speakLines(["Шаг " + (i + 1) + ". " + s], function (k) { mark(k === -1 ? -1 : i); }); } }, h("b", {}, i + 1), h("span", {}, s));
+    stepBtns.push(b); return h("li", {}, b);
+  }));
+  function mark(i) { stepBtns.forEach(function (b, j) { b.classList.toggle("reading", j === i); }); }
+  p.appendChild(h("div", { class: "recipe" },
+    h("div", {}, h("div", { class: "label", style: "margin-bottom:8px" }, "Ингредиенты"), h("ul", {}, r.ingredients.map(function (i) { return h("li", {}, i.name, i.qty ? h("span", { class: "muted" }, " — " + i.qty) : null); }))),
+    h("div", {}, h("div", { class: "label", style: "margin-bottom:8px" }, "Приготовление · нажмите на шаг, чтобы услышать"), steps)));
+  p.appendChild(h("div", { class: "tools" },
+    h("button", { class: "btn small primary", type: "button", onclick: function () { addShopping(r.ingredients.filter(function (i) { return i.name; }).map(function (i) { return { id: uid(), name: i.name, qty: i.qty, group: "Для рецепта", done: false }; })); savePlan(); renderTabs(); toast("Ингредиенты добавлены в покупки"); } }, "Ингредиенты в покупки"),
+    synth ? h("button", { class: "btn small", type: "button", onclick: function () {
+      var lines = [r.title + ". Понадобится: " + r.ingredients.map(function (i) { return i.name + (i.qty ? ", " + i.qty : ""); }).join("; ") + "."].concat(r.steps.map(function (s, i) { return "Шаг " + (i + 1) + ". " + s; }));
+      speakLines(lines, function (k) { mark(k <= 0 ? -1 : k - 1); });
+    } }, "Прочитать всё вслух") : null,
+    h("button", { class: "btn small ghost", type: "button", onclick: function () { addMeal({ name: r.title, kcal: r.kcal, p: r.p, f: r.f, c: r.c, source: "recipe" }); toast("Порция записана в дневник"); } }, "Съела порцию")));
+}
+function panelShop(p) {
+  var items = state.plan.shopping;
+  p.appendChild(h("div", { class: "panel-head" }, h("h2", {}, "Покупки"), h("div", { class: "tools" },
+    items.some(function (i) { return i.done; }) ? h("button", { class: "btn small", type: "button", onclick: function () { state.plan.shopping = items.filter(function (i) { return !i.done; }); savePlan(); renderTabs(); renderPanel(); } }, "Убрать купленное") : null,
+    h("button", { class: "btn small", type: "button", onclick: function () { ask("Составь список покупок на неделю под мою норму: простые продукты для завтраков, обедов и ужинов"); } }, "На неделю"))));
+  var input = h("input", { id: "shop-add", type: "text", placeholder: "Добавить продукт", "aria-label": "Добавить продукт" });
+  var form = h("form", { class: "add-row" }, input, h("button", { class: "btn small", type: "submit" }, "Добавить"));
+  form.addEventListener("submit", function (e) { e.preventDefault(); var v = input.value.trim(); if (!v) return; addShopping([{ id: uid(), name: v.slice(0, 100), qty: "", group: "Другое", done: false }]); savePlan(); renderTabs(); renderPanel(); });
+  p.appendChild(form);
+  if (!items.length) { p.appendChild(h("div", { class: "empty" }, "Список пуст. Попросите составить его по меню или рецепту.")); return; }
+  var groups = {}, order = [];
+  items.forEach(function (i) { var g = i.group || "Другое"; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(i); });
+  order.forEach(function (g) {
+    var box = h("div", { class: "shop-group" }, h("h3", {}, g));
+    groups[g].forEach(function (i) {
+      var id = "s-" + i.id, cb = h("input", { type: "checkbox", id: id }); cb.checked = !!i.done;
+      cb.addEventListener("change", function () { i.done = cb.checked; savePlan(); renderTabs(); renderPanel(); });
+      box.appendChild(h("div", { class: "shop-item" + (i.done ? " done" : "") }, cb, h("label", { for: id }, i.name), i.qty ? h("span", { class: "qty" }, i.qty) : null));
+    });
+    p.appendChild(box);
+  });
+}
+function panelProfile(p) {
+  var pr = state.profile;
+  p.appendChild(h("h2", {}, "Мои нормы"));
+  function field(label, el, wide) { return h("label", { class: "field" + (wide ? " wide" : "") }, h("span", { class: "label" }, label), el); }
+  function numIn(k, min, max) { var e = h("input", { id: "pf-" + k, type: "number", inputmode: "numeric", min: min, max: max }); e.value = pr[k]; e.addEventListener("input", function () { var v = Number(e.value); if (v >= min && v <= max) { pr[k] = v; changed(); } }); return e; }
+  function sel(k, opts) { var e = h("select", { id: "pf-" + k }, Object.keys(opts).map(function (v) { return h("option", { value: v }, opts[v]); })); e.value = String(pr[k]); e.addEventListener("change", function () { pr[k] = k === "activity" ? Number(e.value) : e.value; changed(); }); return e; }
+  var normBox = h("div", { class: "norms" });
+  function tiles() { var nn = norms(pr); clear(normBox); [["Калории", nn.kcal, "ккал"], ["Белки", nn.p, "г"], ["Жиры", nn.f, "г"], ["Углеводы", nn.c, "г"]].forEach(function (x) { normBox.appendChild(h("div", { class: "norm" }, h("div", { class: "label" }, x[0]), h("div", { class: "big num" }, x[1], h("span", { class: "muted", style: "font-size:14px" }, " " + x[2])))); }); }
+  function changed() { saveProfile(); renderRail(); tiles(); }
+  p.appendChild(h("div", { class: "form" }, field("Пол", sel("sex", { f: "Женский", m: "Мужской" })), field("Возраст, лет", numIn("age", 12, 100)), field("Рост, см", numIn("height", 120, 230)),
+    field("Вес, кг", numIn("weight", 30, 250)), field("Активность", sel("activity", ACT)), field("Цель", sel("goal", GOAL))));
+  tiles();
+  p.appendChild(h("div", { class: "label" }, "Суточная норма")); p.appendChild(normBox);
+  p.appendChild(h("p", { class: "note" }, "Калории — по формуле Миффлина — Сан Жеора с учётом активности и цели. Белок 1,5–1,8 г на кг веса, жиры 0,9 г на кг, остальное — углеводы. Это ориентир, а не медицинская рекомендация."));
+}
+function panelSettings(p) {
+  var s = state.settings;
+  p.appendChild(h("h2", {}, "Настройки"));
+  function field(label, el, wide) { return h("label", { class: "field" + (wide ? " wide" : "") }, h("span", { class: "label" }, label), el); }
+  var prov = h("select", { id: "st-provider" }, h("option", { value: "openai" }, "OpenAI (или совместимый сервис)"), h("option", { value: "claude" }, "Claude (Anthropic)")); prov.value = s.provider;
+  var key = h("input", { id: "st-key", type: "password", autocomplete: "off", placeholder: s.provider === "claude" ? "sk-ant-…" : "sk-…" }); key.value = s.key;
+  var model = h("input", { id: "st-model", type: "text", list: "models" }); model.value = s.model;
+  var models = h("datalist", { id: "models" }, (s.provider === "claude" ? ["claude-sonnet-5-5", "claude-haiku-5-5"] : ["gpt-4.1-mini", "gpt-4o-mini", "gpt-4.1", "gpt-4o"]).map(function (m) { return h("option", { value: m }); }));
+  var base = h("input", { id: "st-base", type: "url" }); base.value = s.baseUrl;
+  var showKey = h("button", { class: "btn small ghost", type: "button", onclick: function () { key.type = key.type === "password" ? "text" : "password"; } }, "Показать");
+  prov.addEventListener("change", function () { s.provider = prov.value; s.model = s.provider === "claude" ? "claude-sonnet-5-5" : DEFAULT_SETTINGS.model; saveSettings(); renderPanel(); });
+  key.addEventListener("change", function () { s.key = key.value.trim(); saveSettings(); renderChips(); renderAnswer(); });
+  model.addEventListener("change", function () { s.model = model.value.trim() || (s.provider === "claude" ? "claude-sonnet-5-5" : DEFAULT_SETTINGS.model); saveSettings(); });
+  base.addEventListener("change", function () { s.baseUrl = base.value.trim() || DEFAULT_SETTINGS.baseUrl; saveSettings(); });
+  var result = h("span", { class: "muted", style: "font-size:14px" });
+  var test = h("button", { class: "btn small primary", type: "button", onclick: function () {
+    s.key = key.value.trim(); saveSettings(); renderChips();
+    result.className = "muted"; result.textContent = "Проверяю…"; test.disabled = true;
+    aiJSON('Ответь JSON {"ok": true}', null).then(function (r) { result.className = ""; result.textContent = r && r.ok ? "Работает ✓" : "Ответ получен, ключ работает."; renderAnswer(); })
+      .catch(function (e) { result.className = "err"; result.textContent = (e && e.message) || "Ошибка"; })
+      .then(function () { test.disabled = false; });
+  } }, "Проверить ключ");
+  p.appendChild(h("div", { class: "label" }, "Искусственный интеллект"));
+  p.appendChild(h("div", { class: "form" }, field("Сервис", prov), field("Модель (с поддержкой фото)", h("div", {}, model, models)),
+    field("Ключ API", h("div", { class: "add-row" }, key, showKey), true),
+    s.provider === "openai" ? field("Адрес сервера", base, true) : null));
+  p.appendChild(h("div", { class: "tools" }, test, result));
+  p.appendChild(h("p", { class: "note" }, "Ключ хранится только на этом планшете и отправляется только выбранному сервису. Поставьте месячный лимит расходов в кабинете сервиса. Адрес сервера меняйте, только если пользуетесь совместимым прокси."));
+  p.appendChild(h("hr"));
+  p.appendChild(h("div", { class: "label" }, "Голос и экран"));
+  var vs = ruVoices();
+  var voiceSel = h("select", { id: "st-voice" }, h("option", { value: "" }, vs.length ? "Голос по умолчанию" : "Русские голоса не найдены"), vs.map(function (v) { return h("option", { value: v.name }, v.name); })); voiceSel.value = s.voiceName;
+  voiceSel.addEventListener("change", function () { s.voiceName = voiceSel.value; saveSettings(); speak("Привет! Так звучит мой голос."); });
+  var rate = h("select", { id: "st-rate" }, [["0.85", "Медленнее"], ["1", "Обычно"], ["1.15", "Быстрее"]].map(function (x) { return h("option", { value: x[0] }, x[1]); })); rate.value = String(s.rate);
+  rate.addEventListener("change", function () { s.rate = Number(rate.value); saveSettings(); speak("Привет! Так звучит мой голос."); });
+  var theme = h("select", { id: "st-theme" }, h("option", { value: "auto" }, "Как в системе"), h("option", { value: "light" }, "Светлая"), h("option", { value: "dark" }, "Тёмная")); theme.value = s.theme;
+  theme.addEventListener("change", function () { s.theme = theme.value; saveSettings(); applyTheme(); });
+  p.appendChild(h("div", { class: "form" }, field("Голос помощника", voiceSel), field("Скорость речи", rate), field("Тема", theme)));
+  p.appendChild(h("p", { class: "note" }, (SR ? "Распознавание речи: есть. " : "Распознавание речи в этом браузере недоступно — используйте микрофон на клавиатуре. ") +
+    (synth ? "Озвучка: есть. Если голос не русский, установите «Синтез речи Google» и русский язык в настройках Android." : "Озвучка недоступна.")));
+  p.appendChild(h("hr"));
+  var wipe = h("button", { class: "btn small ghost", type: "button" }, "Очистить дневник за сегодня"), armed = false;
+  wipe.addEventListener("click", function () { if (!armed) { armed = true; wipe.textContent = "Точно очистить?"; setTimeout(function () { armed = false; wipe.textContent = "Очистить дневник за сегодня"; }, 3000); return; } state.meals = []; saveDay(); renderRail(); renderTabs(); toast("Дневник за сегодня очищен"); wipe.textContent = "Очистить дневник за сегодня"; armed = false; });
+  p.appendChild(h("div", { class: "tools" }, wipe));
+}
+
+/* ================= controls ================= */
+var MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
+var SPIN = '<path d="M12 3a9 9 0 1 0 9 9"/>';
+function setBusy(b) { state.busy = b; $("#orb").classList.toggle("thinking", b); $("#orb-icon").innerHTML = b ? SPIN : MIC; $("#ask-send").disabled = b; $("#orb").setAttribute("aria-label", b ? "Остановить" : "Говорить"); }
+function renderVoiceBtn() { var b = $("#voice-btn"); b.hidden = !synth; b.textContent = state.settings.voice ? "Голос: вкл" : "Голос: выкл"; b.setAttribute("aria-pressed", String(state.settings.voice)); }
+function applyTheme() { var t = state.settings.theme; if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t); }
+var QUICK = ["Подбери меню на остаток дня", "Что приготовить на ужин?", "Составь список покупок", "Чего мне не хватает сегодня?", "Идея полезного перекуса"];
+function renderQuick() { var q = $("#quick"); clear(q); QUICK.forEach(function (t) { q.appendChild(h("button", { type: "button", onclick: function () { ask(t); } }, t)); }); }
+
+$("#ask-form").addEventListener("submit", function (e) { e.preventDefault(); var v = $("#ask-input").value; $("#ask-input").value = ""; $("#ask-input").blur(); ask(v); });
+$("#orb").addEventListener("click", function () { if (state.busy) { cancelAll(); return; } startListening(); });
+$("#photo-btn").addEventListener("click", function () { $("#photo-input").click(); });
+$("#photo-input").addEventListener("change", function (e) { var f = e.target.files && e.target.files[0]; e.target.value = ""; analyzePhoto(f); });
+$("#voice-btn").addEventListener("click", function () { state.settings.voice = !state.settings.voice; if (!state.settings.voice) stopSpeech(); saveSettings(); renderVoiceBtn(); renderAnswer(); });
+$("#full-btn").addEventListener("click", function () {
+  var d = document, el = d.documentElement;
+  if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+  else { var req = el.requestFullscreen || el.webkitRequestFullscreen; if (req) { var r = req.call(el); if (r && r.catch) r.catch(function () {}); } }
+});
+document.addEventListener("fullscreenchange", function () { $("#full-btn").textContent = document.fullscreenElement ? "Обычный режим" : "Во весь экран"; });
+window.addEventListener("online", renderChips); window.addEventListener("offline", renderChips);
+
+/* keep the screen on */
+var wake = null;
+function keepAwake() {
+  if (wake || document.visibilityState !== "visible" || !navigator.wakeLock) return;
+  navigator.wakeLock.request("screen").then(function (w) { wake = w; renderChips(); w.addEventListener("release", function () { wake = null; renderChips(); }); }).catch(function () {});
+}
+document.addEventListener("visibilitychange", keepAwake);
+document.addEventListener("click", keepAwake);
+
+/* ================= boot ================= */
+cleanupOldDays(); applyTheme();
+tickClock(); setInterval(tickClock, 5000);
+renderRail(); renderQuick(); renderTabs(); renderPanel(); renderAnswer(); renderVoiceBtn(); renderChips(); setBusy(false); keepAwake();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
+})();
+</script>
+</body>
+</html>
