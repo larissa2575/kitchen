@@ -10,11 +10,12 @@
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&family=Golos+Text:wght@400;500;600&display=swap">
 <style>
-/* Wall-mounted kitchen panel: left rail = clock + today's КБЖУ, right = assistant on top, working tabs below */
+/* Wall-mounted kitchen panel: left rail = clock, family switcher, today's КБЖУ; right = assistant on top, working tabs below */
 :root {
   --bg: #E9EFEA; --surface: #F8FBF8; --surface-2: #EEF3EF; --ink: #1B2925; --muted: #5A6B65; --line: #D3DDD7;
   --accent: #2D6A4D; --accent-ink: #FFFFFF; --accent-soft: #D8E8DF;
   --prot: #8C3A6C; --fat: #B9800C; --carb: #3F6FA0; --warn: #B8432F;
+  --p0: #3F6FA0; --p1: #8C3A6C; --p2: #B9800C; --p3: #2D6A4D;
   --font-display: "Rubik", "Roboto", "Segoe UI", sans-serif;
   --font-body: "Golos Text", "Roboto", "Segoe UI", sans-serif;
   --r: 18px;
@@ -23,10 +24,12 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #101614; --surface: #18211E; --surface-2: #1F2A26; --ink: #E4EDE8; --muted: #93A59E; --line: #2B3833;
   --accent: #72C297; --accent-ink: #0E1A15; --accent-soft: #23392F; --prot: #DA86B9; --fat: #E4B24C; --carb: #86B1DE; --warn: #F08A72;
+  --p0: #86B1DE; --p1: #DA86B9; --p2: #E4B24C; --p3: #72C297;
   color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #101614; --surface: #18211E; --surface-2: #1F2A26; --ink: #E4EDE8; --muted: #93A59E; --line: #2B3833;
   --accent: #72C297; --accent-ink: #0E1A15; --accent-soft: #23392F; --prot: #DA86B9; --fat: #E4B24C; --carb: #86B1DE; --warn: #F08A72;
+  --p0: #86B1DE; --p1: #DA86B9; --p2: #E4B24C; --p3: #72C297;
   color-scheme: dark }
 
 * { box-sizing: border-box; }
@@ -51,6 +54,13 @@ button { cursor: pointer; }
 .chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
 .chip.ok { color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft); }
 .chip.bad { color: var(--warn); border-color: var(--warn); background: transparent; }
+
+.family { display: flex; gap: 8px; }
+.person { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px 8px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
+.person .ava { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 20px; font-weight: 500; color: #fff; }
+.person .nm { font-weight: 500; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.person .kc { font-size: 12px; color: var(--muted); }
+.person[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
 .gauge { display: flex; flex-direction: column; gap: 14px; }
@@ -113,6 +123,8 @@ button { cursor: pointer; }
 .portion { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .portion button { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 7px 11px; font-size: 14px; }
 .portion button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.who { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.who .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
 
 .board { padding: 0; display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .tabs { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); overflow-x: auto; }
@@ -132,13 +144,12 @@ button { cursor: pointer; }
 .meal .acts { grid-column: 2 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
 .macros { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 .macros i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
-.tag { font-size: 11px; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 0 5px; margin-left: 6px; }
 .empty { color: var(--muted); padding: 16px 0; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 
 .week { display: flex; gap: 8px; align-items: flex-end; height: 120px; padding-top: 8px; }
 .week .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; min-width: 0; }
-.week .b { width: 100%; max-width: 38px; border-radius: 6px 6px 2px 2px; background: var(--accent); min-height: 2px; }
-.week .b.over { background: var(--warn); }
+.week .b { width: 100%; max-width: 38px; border-radius: 6px 6px 2px 2px; min-height: 2px; }
+.week .b.over { background: var(--warn) !important; }
 .week .b.today { outline: 2px solid var(--ink); outline-offset: 1px; }
 .week .d { font-size: 12px; color: var(--muted); }
 .week .v { font-size: 11px; color: var(--muted); }
@@ -160,7 +171,7 @@ button { cursor: pointer; }
 .shop-item.done label { text-decoration: line-through; color: var(--muted); }
 .shop-item .qty { color: var(--muted); font-size: 14px; white-space: nowrap; }
 .add-row { display: flex; gap: 8px; }
-.add-row input, .field input, .field select { border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.add-row input, .field input, .field select { border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 10px 12px; min-width: 0; width: 100%; }
 .add-row input { flex: 1; }
 
 .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
@@ -173,6 +184,7 @@ hr { border: none; border-top: 1px solid var(--line); margin: 6px 0; width: 100%
 
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 12px; font-size: 15px; z-index: 20; max-width: calc(100% - 32px); }
 </style>
+<script src="firebase-config.js"></script>
 </head>
 <body>
 <div class="app">
@@ -182,11 +194,12 @@ hr { border: none; border-top: 1px solid var(--line); margin: 6px 0; width: 100%
       <div class="clock-date" id="date"></div>
       <div class="chips" id="status-chips"></div>
     </div>
+    <div class="family" id="family" role="group" aria-label="Кто ест"></div>
     <section class="card gauge" aria-label="Сегодня съедено">
       <div class="gauge-head">
         <svg class="ring" id="ring" viewBox="0 0 128 128" role="img"></svg>
         <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
-          <span class="label">Калории</span>
+          <span class="label" id="gauge-label">Калории</span>
           <span class="big num" id="kcal-line">0</span>
           <span class="muted num" id="kcal-norm"></span>
         </div>
@@ -257,65 +270,195 @@ function num(v) { var n = Math.round(Number(v)); return isFinite(n) && n > 0 ? n
 function str(v, max) { return (v == null ? "" : String(v)).slice(0, max || 400); }
 function pad(n) { return (n < 10 ? "0" : "") + n; }
 function dateKey(d) { d = d || new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function daysAgoKey(n) { var d = new Date(); d.setDate(d.getDate() - n); return dateKey(d); }
 function nowHM() { var d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
-function uid() { return Math.random().toString(36).slice(2, 10); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function clean(o) { return JSON.parse(JSON.stringify(o)); }
+function noop() {}
 var toastT;
 function toast(msg) { var t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3500); }
 function mealSlot(hm) { var hh = Number(hm.slice(0, 2)); return hh < 11 ? "завтрак" : hh < 12 ? "второй завтрак" : hh < 16 ? "обед" : hh < 18 ? "перекус" : "ужин"; }
-
-/* ================= storage (on this tablet) ================= */
 var LS = {
   get: function (k, def) { try { var v = localStorage.getItem("kp-" + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
   set: function (k, v) { try { localStorage.setItem("kp-" + k, JSON.stringify(v)); } catch (e) { toast("Не удалось сохранить: память браузера заполнена"); } },
-  del: function (k) { try { localStorage.removeItem("kp-" + k); } catch (e) {} },
 };
-function cleanupOldDays() {
-  try {
-    var limit = new Date(); limit.setDate(limit.getDate() - 90); var lk = "kp-day-" + dateKey(limit);
-    for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf("kp-day-") === 0 && k < lk) localStorage.removeItem(k); }
-  } catch (e) {}
-}
 
-/* ================= state ================= */
-var DEFAULT_PROFILE = { sex: "f", age: 30, height: 165, weight: 60, activity: 1.375, goal: "keep" };
-var DEFAULT_SETTINGS = { provider: "openai", key: "", model: "gpt-4.1-mini", baseUrl: "https://api.openai.com/v1", voice: true, voiceName: "", rate: 1, theme: "auto" };
-var DEMO_MEALS = [
-  { id: "demo1", time: "08:15", name: "Овсянка с бананом и грецкими орехами", kcal: 410, p: 12, f: 14, c: 60, advice: "Хороший старт по углеводам. Белка мало: в обед добавьте 120–150 г курицы, рыбы или творога.", demo: true },
-  { id: "demo2", time: "11:30", name: "Греческий йогурт с ягодами", kcal: 180, p: 15, f: 5, c: 19, demo: true },
+/* ================= family, norms ================= */
+var DEFAULT_PEOPLE = [
+  { id: "papa", name: "Папа", order: 0, sex: "m", age: 40, height: 180, weight: 85, activity: 1.375, goal: "keep" },
+  { id: "mama", name: "Мама", order: 1, sex: "f", age: 38, height: 165, weight: 62, activity: 1.375, goal: "keep" },
+  { id: "vanya", name: "Ваня", order: 2, sex: "m", age: 16, height: 178, weight: 68, activity: 1.725, goal: "keep" },
 ];
-var state = {
-  profile: Object.assign({}, DEFAULT_PROFILE, LS.get("profile", {})),
-  settings: Object.assign({}, DEFAULT_SETTINGS, LS.get("settings", {})),
-  started: LS.get("started", false),
-  dayKey: dateKey(),
-  meals: [],
-  plan: Object.assign({ menu: null, recipe: null, shopping: [] }, LS.get("plan", {})),
-  tab: "today", history: [], busy: false, analysis: null, answer: null,
-};
-state.meals = LS.get("day-" + state.dayKey, { meals: [] }).meals || [];
-function saveDay() { LS.set("day-" + state.dayKey, { meals: state.meals }); }
-function savePlan() { LS.set("plan", state.plan); }
-function saveProfile() { LS.set("profile", state.profile); }
-function saveSettings() { LS.set("settings", state.settings); }
-function markStarted() { if (!state.started) { state.started = true; LS.set("started", true); } }
-
 var ACT = { "1.2": "минимальная", "1.375": "лёгкая (1–3 тренировки)", "1.55": "средняя (3–5 тренировок)", "1.725": "высокая (6–7 тренировок)" };
 var GOAL = { lose: "снижение веса", keep: "поддержание", gain: "набор массы" };
+function isChild(p) { return Number(p.age) < 18; }
 function norms(p) {
-  var w = Number(p.weight) || 60, ht = Number(p.height) || 165, a = Number(p.age) || 30;
-  var bmr = 10 * w + 6.25 * ht - 5 * a + (p.sex === "m" ? 5 : -161);
-  var k = { lose: 0.85, keep: 1, gain: 1.1 }[p.goal] || 1;
-  var kcal = Math.round(bmr * (Number(p.activity) || 1.375) * k / 10) * 10;
-  var prot = Math.round(w * (p.goal === "lose" ? 1.8 : p.goal === "gain" ? 1.7 : 1.5));
-  var fat = Math.round(w * 0.9);
+  var w = Number(p.weight) || 60, ht = Number(p.height) || 165, a = Number(p.age) || 30, m = p.sex === "m", kcal, prot, fat;
+  if (a < 14) {
+    // approximate age-based daily energy for children
+    kcal = a <= 3 ? 1200 : a <= 6 ? 1450 : a <= 10 ? 1950 : (m ? 2500 : 2300);
+    prot = Math.round(kcal * 0.14 / 4); fat = Math.round(kcal * 0.30 / 9);
+  } else if (a < 18) {
+    // teens: energy from body size and training load, never a deficit
+    var tb = 10 * w + 6.25 * ht - 5 * a + (m ? 5 : -161);
+    kcal = Math.round(tb * (Number(p.activity) || 1.55) / 10) * 10;
+    prot = Math.round(w * (Number(p.activity) >= 1.55 ? 1.6 : 1.2));
+    fat = Math.round(kcal * 0.30 / 9);
+  } else {
+    var bmr = 10 * w + 6.25 * ht - 5 * a + (m ? 5 : -161);
+    var k = { lose: 0.85, keep: 1, gain: 1.1 }[p.goal] || 1;
+    kcal = Math.round(bmr * (Number(p.activity) || 1.375) * k / 10) * 10;
+    prot = Math.round(w * (p.goal === "lose" ? 1.8 : p.goal === "gain" ? 1.7 : 1.5));
+    fat = Math.round(w * 0.9);
+  }
   return { kcal: kcal, p: prot, f: fat, c: Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4)) };
 }
-function shownMeals() { return !state.started && !state.meals.length ? DEMO_MEALS : state.meals; }
-function totals(list) { return list.reduce(function (t, m) { return { kcal: t.kcal + num(m.kcal), p: t.p + num(m.p), f: t.f + num(m.f), c: t.c + num(m.c) }; }, { kcal: 0, p: 0, f: 0, c: 0 }); }
+function totals(list) { return (list || []).reduce(function (t, m) { return { kcal: t.kcal + num(m.kcal), p: t.p + num(m.p), f: t.f + num(m.f), c: t.c + num(m.c) }; }, { kcal: 0, p: 0, f: 0, c: 0 }); }
+function personColor(p) { return "var(--p" + ((p && p.order) || 0) % 4 + ")"; }
 
-/* ================= AI (OpenAI or Claude, with the key stored on this tablet) ================= */
-var SYSTEM = "Ты — голосовой помощник по питанию на кухонном экране умного дома. Отвечай по-русски, дружелюбно и по делу, без морализаторства. Это не медицинская консультация: при болезнях советуй обратиться к врачу. Всегда отвечай одним JSON-объектом без пояснений вокруг.";
+/* ================= state ================= */
+var oldSettings = LS.get("settings", {}); // from the first version
+var DEFAULT_AI = { provider: "openai", key: "", model: "gpt-4.1-mini", baseUrl: "https://api.openai.com/v1" };
+var device = Object.assign({ voice: true, voiceName: "", rate: 1, theme: "auto", pid: "mama" }, LS.get("device", {}));
+var state = {
+  people: DEFAULT_PEOPLE.slice(),
+  days: {},          // "pid|date" -> meals[]
+  menus: {},         // pid -> menu
+  recipe: null,
+  shopping: [],
+  ai: Object.assign({}, DEFAULT_AI),
+  dayKey: dateKey(),
+  tab: "today", history: [], busy: false, analysis: null, answer: null,
+  sync: { mode: "local", text: "" }, user: null,
+};
+function saveDevice() { LS.set("device", device); }
+function me() { return state.people.filter(function (p) { return p.id === device.pid; })[0] || state.people[0]; }
+function mealsOf(pid, key) { return state.days[pid + "|" + (key || state.dayKey)] || []; }
+function personById(id) { return state.people.filter(function (p) { return p.id === id; })[0]; }
 
+/* ================= storage: this device, or Firebase for the whole family ================= */
+var H; // handlers, defined below
+var Local = {
+  start: function () {
+    var people = LS.get("people", null);
+    if (!people) { people = DEFAULT_PEOPLE.slice(); LS.set("people", people); }
+    var ai = LS.get("ai", null);
+    if (!ai) { ai = Object.assign({}, DEFAULT_AI); ["provider", "key", "model", "baseUrl"].forEach(function (k) { if (oldSettings[k]) ai[k] = oldSettings[k]; }); LS.set("ai", ai); }
+    var days = LS.get("days", {}), lim = daysAgoKey(90), pruned = false;
+    Object.keys(days).forEach(function (k) { if (k.split("|")[1] < lim) { delete days[k]; pruned = true; } });
+    if (pruned) LS.set("days", days);
+    H.people(people); H.ai(ai); H.days(days); H.menus(LS.get("menus", {})); H.recipe(LS.get("recipe", null)); H.shopping(LS.get("shopping", []));
+  },
+  stop: noop,
+  savePerson: function (p) { var list = LS.get("people", DEFAULT_PEOPLE.slice()).map(function (x) { return x.id === p.id ? clean(p) : x; }); LS.set("people", list); H.people(list); },
+  addMeal: function (pid, key, meal) { var d = LS.get("days", {}), k = pid + "|" + key; d[k] = (d[k] || []).concat([clean(meal)]); LS.set("days", d); H.days(d); },
+  removeMeal: function (pid, key, meal) { var d = LS.get("days", {}), k = pid + "|" + key; d[k] = (d[k] || []).filter(function (m) { return m.id !== meal.id; }); LS.set("days", d); H.days(d); },
+  saveMenu: function (pid, menu) { var m = LS.get("menus", {}); m[pid] = clean(menu); LS.set("menus", m); H.menus(m); },
+  saveRecipe: function (r) { LS.set("recipe", clean(r)); H.recipe(r); },
+  saveShopItem: function (it) { var l = LS.get("shopping", []), f = false; l = l.map(function (x) { if (x.id === it.id) { f = true; return clean(it); } return x; }); if (!f) l.push(clean(it)); LS.set("shopping", l); H.shopping(l); },
+  deleteShopItems: function (ids) { var l = LS.get("shopping", []).filter(function (x) { return ids.indexOf(x.id) < 0; }); LS.set("shopping", l); H.shopping(l); },
+  replaceShopping: function (items) { LS.set("shopping", clean(items)); H.shopping(items); },
+  saveAI: function (ai) { LS.set("ai", clean(ai)); H.ai(ai); },
+};
+
+var CFG = window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey ? window.FIREBASE_CONFIG : null;
+var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
+function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = function () { rej(new Error("load " + src)); }; document.head.appendChild(s); }); }
+
+var Remote = {
+  db: null, auth: null, uid: null, unsubs: [], daysUnsub: null, ready: false,
+  init: function () {
+    var self = this;
+    setSync("connecting", "Подключаюсь к семье…");
+    return loadScript(SDK + "firebase-app-compat.js")
+      .then(function () { return Promise.all([loadScript(SDK + "firebase-auth-compat.js"), loadScript(SDK + "firebase-firestore-compat.js")]); })
+      .then(function () {
+        firebase.initializeApp(CFG);
+        self.auth = firebase.auth(); self.db = firebase.firestore();
+        self.db.enablePersistence({ synchronizeTabs: true }).catch(noop);
+        self.ready = true;
+        self.auth.onAuthStateChanged(function (u) {
+          if (u) { state.user = { email: u.email }; self.begin(u.uid); }
+          else { state.user = null; self.stop(); Store.use(Local); setSync("signedout", "Семейный вход не выполнен"); if (state.tab === "settings") renderPanel(); }
+        });
+      })
+      .catch(function () { setSync("error", "Синхронизация недоступна: нет связи с Firebase"); });
+  },
+  doc: function (p) { return this.db.doc("families/" + this.uid + "/" + p); },
+  col: function (p) { return this.db.collection("families/" + this.uid + "/" + p); },
+  fail: function (e) {
+    var code = e && e.code;
+    setSync("error", code === "permission-denied" ? "Нет доступа к данным: проверьте правила Firestore" : "Ошибка синхронизации");
+  },
+  begin: function (fid) {
+    var self = this;
+    this.stop(); this.uid = fid;
+    setSync("connecting", "Синхронизация…");
+    this.col("people").limit(1).get().then(function (snap) { return snap.empty ? self.upload() : null; })
+      .then(function () { Store.use(self); })
+      .catch(function (e) { self.fail(e); });
+  },
+  upload: function () {
+    // first sign-in of the family: copy what this device has
+    var b = this.db.batch(), self = this;
+    var people = LS.get("people", null) || DEFAULT_PEOPLE;
+    people.forEach(function (p) { b.set(self.doc("people/" + p.id), clean(p)); });
+    var days = LS.get("days", {});
+    Object.keys(days).forEach(function (k) { var pr = k.split("|"); if (pr[1] >= daysAgoKey(30) && days[k].length) b.set(self.doc("days/" + pr[0] + "_" + pr[1]), { pid: pr[0], date: pr[1], meals: clean(days[k]) }); });
+    var menus = LS.get("menus", {}); Object.keys(menus).forEach(function (pid) { if (menus[pid]) b.set(self.doc("menus/" + pid), { menu: clean(menus[pid]) }); });
+    var r = LS.get("recipe", null); if (r) b.set(this.doc("shared/recipe"), { recipe: clean(r) });
+    LS.get("shopping", []).forEach(function (it) { b.set(self.doc("shopping/" + it.id), clean(it)); });
+    var ai = LS.get("ai", null); if (ai && ai.key) b.set(this.doc("shared/ai"), clean(ai));
+    return b.commit();
+  },
+  start: function () {
+    var self = this, firstPeople = true;
+    this.unsubs.push(this.col("people").onSnapshot(function (s) {
+      var list = s.docs.map(function (d) { return d.data(); }).sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+      if (!list.length) list = DEFAULT_PEOPLE.slice();
+      H.people(list);
+      if (!s.metadata.fromCache) setSync("on", "Семья: синхронизация включена");
+      else if (firstPeople) setSync("on", "Семья: работаю без сети, данные из памяти");
+      firstPeople = false;
+    }, function (e) { self.fail(e); }));
+    this.subDays();
+    this.unsubs.push(this.col("menus").onSnapshot(function (s) { var m = {}; s.docs.forEach(function (d) { m[d.id] = d.data().menu || null; }); H.menus(m); }, function (e) { self.fail(e); }));
+    this.unsubs.push(this.doc("shared/recipe").onSnapshot(function (d) { H.recipe(d.exists ? d.data().recipe || null : null); }, function (e) { self.fail(e); }));
+    this.unsubs.push(this.doc("shared/ai").onSnapshot(function (d) { H.ai(d.exists ? d.data() : Object.assign({}, DEFAULT_AI, { key: "" })); }, function (e) { self.fail(e); }));
+    this.unsubs.push(this.col("shopping").onSnapshot(function (s) { H.shopping(s.docs.map(function (d) { return d.data(); }).sort(function (a, b) { return (a.created || 0) - (b.created || 0); })); }, function (e) { self.fail(e); }));
+  },
+  subDays: function () {
+    var self = this;
+    if (this.daysUnsub) this.daysUnsub();
+    this.daysUnsub = this.col("days").where("date", ">=", daysAgoKey(6)).onSnapshot(function (s) {
+      var m = {}; s.docs.forEach(function (d) { var x = d.data(); m[x.pid + "|" + x.date] = x.meals || []; }); H.days(m);
+    }, function (e) { self.fail(e); });
+  },
+  stop: function () { this.unsubs.forEach(function (u) { u(); }); this.unsubs = []; if (this.daysUnsub) { this.daysUnsub(); this.daysUnsub = null; } },
+  w: function (p) { var self = this; p.catch(function (e) { if (e && e.code === "permission-denied") self.fail(e); else toast("Не удалось сохранить в облако"); }); },
+  savePerson: function (p) { this.w(this.doc("people/" + p.id).set(clean(p))); },
+  addMeal: function (pid, key, meal) { this.w(this.doc("days/" + pid + "_" + key).set({ pid: pid, date: key, meals: firebase.firestore.FieldValue.arrayUnion(clean(meal)) }, { merge: true })); },
+  removeMeal: function (pid, key, meal) { this.w(this.doc("days/" + pid + "_" + key).update({ meals: firebase.firestore.FieldValue.arrayRemove(meal) })); },
+  saveMenu: function (pid, menu) { this.w(this.doc("menus/" + pid).set({ menu: clean(menu) })); },
+  saveRecipe: function (r) { this.w(this.doc("shared/recipe").set({ recipe: clean(r) })); },
+  saveShopItem: function (it) { this.w(this.doc("shopping/" + it.id).set(clean(it))); },
+  deleteShopItems: function (ids) { var b = this.db.batch(), self = this; ids.forEach(function (id) { b.delete(self.doc("shopping/" + id)); }); this.w(b.commit()); },
+  replaceShopping: function (items) { var b = this.db.batch(), self = this; state.shopping.forEach(function (x) { b.delete(self.doc("shopping/" + x.id)); }); items.forEach(function (x) { b.set(self.doc("shopping/" + x.id), clean(x)); }); this.w(b.commit()); },
+  saveAI: function (ai) { this.w(this.doc("shared/ai").set(clean(ai))); },
+};
+
+var Store = {
+  b: null,
+  use: function (b) { if (this.b && this.b !== b) this.b.stop(); this.b = b; b.start(); renderChips(); },
+};
+["savePerson", "addMeal", "removeMeal", "saveMenu", "saveRecipe", "saveShopItem", "deleteShopItems", "replaceShopping", "saveAI"].forEach(function (m) {
+  Store[m] = function () { return this.b[m].apply(this.b, arguments); };
+});
+function setSync(mode, text) { state.sync = { mode: mode, text: text }; renderChips(); if (state.tab === "settings" && !isTyping()) renderPanel(); }
+function isTyping() { var a = document.activeElement; return a && (a.tagName === "INPUT" || a.tagName === "SELECT"); }
+
+/* ================= AI (OpenAI or Claude, key shared by the family) ================= */
+var SYSTEM = "Ты — голосовой помощник по питанию на кухонном экране умного дома семьи. Отвечай по-русски, дружелюбно и по делу, без морализаторства. Детям не предлагай диет для похудения и подсчёт калорий как ограничение — только сбалансированное питание. Это не медицинская консультация: при болезнях советуй обратиться к врачу. Всегда отвечай одним JSON-объектом без пояснений вокруг.";
 function aiError(code, message) { return { code: code, message: message }; }
 function parseJSON(text) {
   text = String(text || "").trim();
@@ -325,10 +468,8 @@ function parseJSON(text) {
   throw aiError("bad_json", "Ответ получился неполным. Попробуйте ещё раз.");
 }
 function httpError(status, body) {
-  var msg = "";
-  try { var j = JSON.parse(body); msg = (j.error && (j.error.message || j.error.type)) || ""; } catch (e) {}
-  var code = "";
-  try { code = JSON.parse(body).error.code || ""; } catch (e) {}
+  var msg = "", code = "";
+  try { var j = JSON.parse(body); msg = (j.error && (j.error.message || j.error.type)) || ""; code = (j.error && j.error.code) || ""; } catch (e) {}
   if (status === 401) return aiError("auth", "Ключ не подходит. Проверьте его в Настройках.");
   if (status === 403 && /region|country|territor/i.test(msg + code)) return aiError("region", "Сервис недоступен в вашем регионе. В Настройках можно указать адрес совместимого прокси.");
   if (status === 403) return aiError("forbidden", "Доступ запрещён: " + (msg || "проверьте ключ и права проекта."));
@@ -339,7 +480,7 @@ function httpError(status, body) {
   return aiError("http", "Ошибка " + status + (msg ? ": " + msg : ""));
 }
 function aiJSON(prompt, imageDataUrl, signal) {
-  var s = state.settings;
+  var s = state.ai;
   if (!s.key) return Promise.reject(aiError("no_key", "Нужен ключ API. Откройте вкладку «Настройки»."));
   var url, headers, body;
   if (s.provider === "claude") {
@@ -350,10 +491,10 @@ function aiJSON(prompt, imageDataUrl, signal) {
     content.push({ type: "text", text: prompt });
     body = { model: s.model || "claude-sonnet-5-5", max_tokens: 2500, system: SYSTEM, messages: [{ role: "user", content: content }] };
   } else {
-    url = (s.baseUrl || DEFAULT_SETTINGS.baseUrl).replace(/\/+$/, "") + "/chat/completions";
+    url = (s.baseUrl || DEFAULT_AI.baseUrl).replace(/\/+$/, "") + "/chat/completions";
     headers = { "Content-Type": "application/json", "Authorization": "Bearer " + s.key };
     var userContent = imageDataUrl ? [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: imageDataUrl } }] : prompt;
-    body = { model: s.model || DEFAULT_SETTINGS.model, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: userContent }], response_format: { type: "json_object" } };
+    body = { model: s.model || DEFAULT_AI.model, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: userContent }], response_format: { type: "json_object" } };
   }
   return fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body), signal: signal })
     .catch(function (e) {
@@ -371,8 +512,6 @@ function aiJSON(prompt, imageDataUrl, signal) {
       });
     });
 }
-
-/* shrink a photo before sending: faster on Wi-Fi and cheaper */
 function shrinkImage(file, maxSide) {
   return new Promise(function (resolve, reject) {
     var url = URL.createObjectURL(file), img = new Image();
@@ -380,33 +519,32 @@ function shrinkImage(file, maxSide) {
       var k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
       var c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      resolve(c.toDataURL("image/jpeg", 0.82));
+      URL.revokeObjectURL(url); resolve(c.toDataURL("image/jpeg", 0.82));
     };
     img.onerror = function () { URL.revokeObjectURL(url); reject(aiError("image", "Не удалось открыть фото. Попробуйте снять ещё раз.")); };
     img.src = url;
   });
 }
 
-/* ================= speech: Android's own recognizer and voice ================= */
+/* ================= speech ================= */
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 var synth = window.speechSynthesis || null;
 function ruVoices() { return synth ? synth.getVoices().filter(function (v) { return /^ru/i.test(v.lang); }) : []; }
-function pickVoice() { var vs = ruVoices(); return vs.filter(function (v) { return v.name === state.settings.voiceName; })[0] || vs[0] || null; }
+function pickVoice() { var vs = ruVoices(); return vs.filter(function (v) { return v.name === device.voiceName; })[0] || vs[0] || null; }
 function stopSpeech() { if (synth) synth.cancel(); }
 function speakLines(lines, onLine) {
-  if (!synth || !state.settings.voice) return;
+  if (!synth || !device.voice) return;
   stopSpeech();
   var v = pickVoice();
   lines.forEach(function (text, i) {
     var u = new SpeechSynthesisUtterance(text);
-    u.lang = "ru-RU"; if (v) u.voice = v; u.rate = Number(state.settings.rate) || 1;
+    u.lang = "ru-RU"; if (v) u.voice = v; u.rate = Number(device.rate) || 1;
     if (onLine) { u.onstart = function () { onLine(i); }; u.onend = function () { if (i === lines.length - 1) onLine(-1); }; }
     synth.speak(u);
   });
 }
 function speak(text) { if (text) speakLines([text]); }
-if (synth && "onvoiceschanged" in synth) synth.onvoiceschanged = function () { if (state.tab === "settings") renderPanel(); };
+if (synth && "onvoiceschanged" in synth) synth.onvoiceschanged = function () { if (state.tab === "settings" && !isTyping()) renderPanel(); };
 
 var rec = null, recText = "", listening = false;
 function startListening() {
@@ -435,20 +573,26 @@ function startListening() {
 }
 
 /* ================= assistant ================= */
+function personLine(p) {
+  return p.name + " (" + (p.sex === "m" ? "м" : "ж") + ", " + p.age + " лет, " + p.height + " см, " + p.weight + " кг" + (isChild(p) ? (Number(p.age) >= 14 ? ", подросток" + (Number(p.activity) >= 1.725 ? ", спортсмен, активность: " + (ACT[String(p.activity)] || p.activity) : ", активность: " + (ACT[String(p.activity)] || p.activity)) : ", ребёнок") : ", активность: " + (ACT[String(p.activity)] || p.activity) + ", цель: " + GOAL[p.goal]) + ")";
+}
 function context() {
-  var p = state.profile, n = norms(p), list = state.meals, t = totals(list);
+  var cur = me(), n = norms(cur), list = mealsOf(cur.id), t = totals(list);
   var lines = [
-    "Профиль: " + (p.sex === "m" ? "мужчина" : "женщина") + ", " + p.age + " лет, рост " + p.height + " см, вес " + p.weight + " кг, активность: " + (ACT[String(p.activity)] || p.activity) + ", цель: " + GOAL[p.goal] + ".",
-    "Суточная норма: " + n.kcal + " ккал, белки " + n.p + " г, жиры " + n.f + " г, углеводы " + n.c + " г.",
+    "Семья: " + state.people.map(personLine).join("; ") + ".",
+    "Сейчас выбран(а): " + cur.name + ". Суточная норма " + cur.name + ": " + n.kcal + " ккал, белки " + n.p + " г, жиры " + n.f + " г, углеводы " + n.c + " г.",
     "Сейчас " + nowHM() + ", дата " + state.dayKey + ".",
   ];
   if (list.length) {
-    lines.push("Съедено сегодня:\n" + list.map(function (m) { return "- " + m.time + " " + m.name + ": " + num(m.kcal) + " ккал, Б " + num(m.p) + ", Ж " + num(m.f) + ", У " + num(m.c); }).join("\n"));
+    lines.push("Съедено сегодня (" + cur.name + "):\n" + list.map(function (m) { return "- " + m.time + " " + m.name + ": " + num(m.kcal) + " ккал, Б " + num(m.p) + ", Ж " + num(m.f) + ", У " + num(m.c); }).join("\n"));
     lines.push("Итого: " + t.kcal + " ккал, Б " + t.p + ", Ж " + t.f + ", У " + t.c + ". Осталось: " + (n.kcal - t.kcal) + " ккал, Б " + (n.p - t.p) + ", Ж " + (n.f - t.f) + ", У " + (n.c - t.c) + ".");
-  } else lines.push("Сегодня в дневнике пока ничего нет.");
-  if (state.plan.menu && state.plan.menu.meals && state.plan.menu.meals.length) lines.push("Текущее меню: " + state.plan.menu.meals.map(function (m) { return m.slot + ": " + m.name; }).join("; "));
-  if (state.plan.recipe) lines.push("Открытый рецепт: " + state.plan.recipe.title);
-  if (state.plan.shopping.length) lines.push("Список покупок: " + state.plan.shopping.map(function (i) { return i.name + (i.done ? " (куплено)" : ""); }).join(", "));
+  } else lines.push(cur.name + " сегодня ещё ничего не записал(а).");
+  var others = state.people.filter(function (p) { return p.id !== cur.id; }).map(function (p) { var nn = norms(p), tt = totals(mealsOf(p.id)); return p.name + " — съедено " + tt.kcal + " из " + nn.kcal + " ккал (Б " + tt.p + "/" + nn.p + ", Ж " + tt.f + "/" + nn.f + ", У " + tt.c + "/" + nn.c + ")"; });
+  if (others.length) lines.push("Остальные сегодня: " + others.join("; ") + ".");
+  var menu = state.menus[cur.id];
+  if (menu && menu.meals && menu.meals.length) lines.push("Меню " + cur.name + ": " + menu.meals.map(function (m) { return m.slot + ": " + m.name; }).join("; "));
+  if (state.recipe) lines.push("Открытый рецепт: " + state.recipe.title);
+  if (state.shopping.length) lines.push("Список покупок семьи: " + state.shopping.map(function (i) { return i.name + (i.done ? " (куплено)" : ""); }).join(", "));
   return lines.join("\n");
 }
 var ASK_FORMAT = 'Ответь ТОЛЬКО одним JSON-объектом:\n' +
@@ -458,15 +602,15 @@ var ASK_FORMAT = 'Ответь ТОЛЬКО одним JSON-объектом:\n'
   ' "menu": {"title": "...", "meals": [{"slot": "Завтрак", "name": "...", "kcal": 0, "p": 0, "f": 0, "c": 0, "note": "коротко"}]},\n' +
   ' "recipe": {"title": "...", "time_min": 0, "servings": 0, "kcal": 0, "p": 0, "f": 0, "c": 0, "ingredients": [{"name": "...", "qty": "200 г"}], "steps": ["..."]},\n' +
   ' "shopping": {"mode": "replace" | "add", "items": [{"name": "...", "qty": "...", "group": "Овощи и фрукты | Молочное | Мясо и рыба | Бакалея | Хлеб | Другое"}]},\n' +
-  ' "log": {"name": "...", "kcal": 0, "p": 0, "f": 0, "c": 0}}\n' +
-  'Включай только поле, которое соответствует action. КБЖУ в recipe — на одну порцию.\n' +
-  'action "menu" — просят подобрать меню (на остаток дня или на день, попадая в норму, из обычных продуктов из российских магазинов); ' +
-  '"recipe" — просят рецепт или «что приготовить» (выбери одно блюдо); ' +
-  '"shopping" — просят список покупок (по текущему меню или рецепту, если они есть; mode "add" — если просят добавить продукты); ' +
-  '"log" — пользователь говорит, что съел что-то (оцени КБЖУ по типичной порции); иначе "none".';
+  ' "log": {"who": "имя из семьи или пусто", "name": "...", "kcal": 0, "p": 0, "f": 0, "c": 0}}\n' +
+  'Включай только поле, которое соответствует action. КБЖУ в recipe — на одну взрослую порцию; если блюдо на всю семью, servings = число членов семьи и в details подскажи, как разделить порции.\n' +
+  'action "menu" — просят подобрать меню для выбранного человека (на остаток дня или на день, попадая в его норму, из обычных продуктов российских магазинов); ' +
+  '"recipe" — просят рецепт или «что приготовить» (выбери одно блюдо; «на всю семью» — учитывай нормы всех); ' +
+  '"shopping" — просят список покупок (по меню или рецепту, если есть; mode "add" — если просят добавить продукты); ' +
+  '"log" — кто-то говорит, что съел что-то (who — чьё это, если назван, иначе пусто; оцени КБЖУ по типичной порции); иначе "none".';
 
 var askCtl = null, photoCtl = null;
-function newCtl() { return window.AbortController ? new AbortController() : { signal: undefined, abort: function () {} }; }
+function newCtl() { return window.AbortController ? new AbortController() : { signal: undefined, abort: noop }; }
 function ask(question) {
   question = str(question, 600).trim();
   if (!question) return;
@@ -476,7 +620,7 @@ function ask(question) {
   state.answer = { say: "Думаю…", pending: true, q: question };
   setBusy(true); renderAnswer();
   var hist = state.history.slice(-4).map(function (x) { return "Пользователь: " + x.q + "\nПомощник: " + x.a; }).join("\n");
-  var prompt = context() + "\n" + (hist ? "\nНедавний разговор:\n" + hist + "\n" : "") + "\nЗапрос пользователя: «" + question + "»\n\n" + ASK_FORMAT;
+  var prompt = context() + "\n" + (hist ? "\nНедавний разговор:\n" + hist + "\n" : "") + "\nЗапрос (говорит " + me().name + "): «" + question + "»\n\n" + ASK_FORMAT;
   aiJSON(prompt, null, ctl.signal).then(function (r) {
     if (ctl !== askCtl) return;
     applyAnswer(r || {}, question);
@@ -485,56 +629,59 @@ function ask(question) {
     state.answer = { error: (e && e.message) || "Что-то пошло не так.", code: e && e.code, q: question };
   }).then(function () { if (ctl === askCtl) { setBusy(false); renderAnswer(); } });
 }
+function findPerson(name) {
+  name = String(name || "").toLowerCase().trim(); if (!name) return null;
+  return state.people.filter(function (p) { var n = p.name.toLowerCase(); return name.indexOf(n.slice(0, 3)) === 0 || n.indexOf(name.slice(0, 3)) === 0; })[0] || null;
+}
 function applyAnswer(r, q) {
   var say = str(r.say, 500) || "Готово.";
   state.answer = { say: say, details: str(r.details, 900), q: q };
   state.history.push({ q: q, a: say });
-  var a = r.action;
+  var a = r.action, cur = me();
   if (a === "menu" && r.menu && Array.isArray(r.menu.meals)) {
-    state.plan.menu = { title: str(r.menu.title, 120) || "Меню", date: state.dayKey,
-      meals: r.menu.meals.slice(0, 8).map(function (m) { return { id: uid(), slot: str(m.slot, 40), name: str(m.name, 160), kcal: num(m.kcal), p: num(m.p), f: num(m.f), c: num(m.c), note: str(m.note, 200) }; }) };
-    savePlan(); state.tab = "menu";
+    Store.saveMenu(cur.id, { title: str(r.menu.title, 120) || "Меню", date: state.dayKey,
+      meals: r.menu.meals.slice(0, 8).map(function (m) { return { id: uid(), slot: str(m.slot, 40), name: str(m.name, 160), kcal: num(m.kcal), p: num(m.p), f: num(m.f), c: num(m.c), note: str(m.note, 200) }; }) });
+    state.tab = "menu";
   } else if (a === "recipe" && r.recipe && r.recipe.title) {
     var x = r.recipe;
-    state.plan.recipe = { title: str(x.title, 160), time_min: num(x.time_min), servings: num(x.servings), kcal: num(x.kcal), p: num(x.p), f: num(x.f), c: num(x.c),
+    Store.saveRecipe({ title: str(x.title, 160), time_min: num(x.time_min), servings: num(x.servings), kcal: num(x.kcal), p: num(x.p), f: num(x.f), c: num(x.c),
       ingredients: (Array.isArray(x.ingredients) ? x.ingredients : []).slice(0, 30).map(function (i) { return { name: str(i && i.name, 100), qty: str(i && i.qty, 40) }; }),
-      steps: (Array.isArray(x.steps) ? x.steps : []).slice(0, 20).map(function (s) { return str(s, 500); }) };
-    savePlan(); state.tab = "recipe";
+      steps: (Array.isArray(x.steps) ? x.steps : []).slice(0, 20).map(function (s) { return str(s, 500); }) });
+    state.tab = "recipe";
   } else if (a === "shopping" && r.shopping && Array.isArray(r.shopping.items)) {
-    var items = r.shopping.items.slice(0, 60).map(function (i) { return { id: uid(), name: str(i && i.name, 100), qty: str(i && i.qty, 40), group: str(i && i.group, 40) || "Другое", done: false }; }).filter(function (i) { return i.name; });
-    if (r.shopping.mode === "add") addShopping(items); else state.plan.shopping = items;
-    savePlan(); state.tab = "shop";
+    var t0 = Date.now();
+    var items = r.shopping.items.slice(0, 60).map(function (i, k) { return { id: uid(), name: str(i && i.name, 100), qty: str(i && i.qty, 40), group: str(i && i.group, 40) || "Другое", done: false, created: t0 + k }; }).filter(function (i) { return i.name; });
+    if (r.shopping.mode === "add") addShopping(items); else Store.replaceShopping(items);
+    state.tab = "shop";
   } else if (a === "log" && r.log && r.log.name) {
-    addMeal({ name: str(r.log.name, 160), kcal: num(r.log.kcal), p: num(r.log.p), f: num(r.log.f), c: num(r.log.c), source: "voice" });
+    var who = findPerson(r.log.who) || cur;
+    addMeal(who.id, { name: str(r.log.name, 160), kcal: num(r.log.kcal), p: num(r.log.p), f: num(r.log.f), c: num(r.log.c), source: "voice" });
+    if (who.id !== cur.id) toast("Записано: " + who.name);
     state.tab = "today";
   }
   renderTabs(); renderPanel(); speak(say);
 }
-function addMeal(m) {
-  markStarted();
-  state.meals = state.meals.concat([Object.assign({ id: uid(), time: nowHM() }, m)]);
-  saveDay(); renderRail(); renderTabs(); if (state.tab === "today") renderPanel();
-}
+function addMeal(pid, m) { Store.addMeal(pid, state.dayKey, Object.assign({ id: uid(), time: nowHM() }, m)); }
 function addShopping(items) {
-  var have = {}; state.plan.shopping.forEach(function (i) { have[i.name.toLowerCase()] = 1; });
-  items.forEach(function (i) { var k = i.name.toLowerCase(); if (!have[k]) { state.plan.shopping.push(i); have[k] = 1; } });
+  var have = {}; state.shopping.forEach(function (i) { have[i.name.toLowerCase()] = 1; });
+  items.forEach(function (i) { var k = i.name.toLowerCase(); if (!have[k]) { Store.saveShopItem(i); have[k] = 1; } });
 }
 
 /* ================= photo ================= */
 function analyzePhoto(file) {
   if (!file) return;
-  if (!state.settings.key) { state.answer = { error: "Чтобы считать еду по фото, вставьте ключ API во вкладке «Настройки».", code: "no_key" }; renderAnswer(); return; }
+  if (!state.ai.key) { state.answer = { error: "Чтобы считать еду по фото, вставьте ключ API во вкладке «Настройки».", code: "no_key" }; renderAnswer(); return; }
   if (askCtl) askCtl.abort(); if (photoCtl) photoCtl.abort();
   photoCtl = newCtl(); var ctl = photoCtl;
   stopSpeech(); state.answer = null;
-  state.analysis = { img: "", data: null, mult: 1, pending: true };
+  state.analysis = { img: "", data: null, mult: 1, pending: true, who: me().id };
   setBusy(true); renderAnswer();
   var slot = mealSlot(nowHM());
   shrinkImage(file, 1280).then(function (dataUrl) {
     if (ctl !== photoCtl) return;
     state.analysis.img = dataUrl; renderAnswer();
-    var prompt = "На фото — еда пользователя (вероятно, " + slot + "). Определи блюда и продукты, оцени вес каждой порции в граммах по визуальным подсказкам (размер тарелки, приборы, толщина) и посчитай КБЖУ по типичным значениям.\n\n" + context() +
-      "\n\nДай рекомендацию с учётом суточной нормы и того, что уже съедено: чего не хватает или многовато, что добавить в следующие приёмы пищи.\n" +
+    var prompt = "На фото — еда (вероятно, " + slot + "), её ест " + me().name + ". Определи блюда и продукты, оцени вес каждой порции в граммах по визуальным подсказкам (размер тарелки, приборы, толщина) и посчитай КБЖУ по типичным значениям.\n\n" + context() +
+      "\n\nДай рекомендацию для " + me().name + " с учётом суточной нормы и того, что уже съедено: чего не хватает или многовато, что добавить в следующие приёмы пищи.\n" +
       'Ответь ТОЛЬКО JSON:\n{"name": "короткое название приёма пищи", "items": [{"name": "продукт", "grams": 150, "kcal": 0, "p": 0, "f": 0, "c": 0}], "confidence": "высокая" | "средняя" | "низкая", "advice": "2–3 предложения", "say": "1–2 коротких предложения для озвучки: сколько калорий и главный совет"}\n' +
       'Если еды на фото нет: {"name": "", "items": [], "advice": "что видно на фото", "say": "Не вижу на фото еды."}';
     return aiJSON(prompt, dataUrl, ctl.signal).then(function (r) {
@@ -554,16 +701,27 @@ function analyzePhoto(file) {
 var MAC = [{ k: "p", name: "Белки", color: "var(--prot)" }, { k: "f", name: "Жиры", color: "var(--fat)" }, { k: "c", name: "Углеводы", color: "var(--carb)" }];
 var NS = "http://www.w3.org/2000/svg";
 function svgEl(tag, a) { var e = document.createElementNS(NS, tag); Object.keys(a).forEach(function (k) { e.setAttribute(k, a[k]); }); return e; }
+function selectPerson(id) { device.pid = id; saveDevice(); state.history = []; renderAll(); }
+function renderFamily() {
+  var box = $("#family"); clear(box);
+  state.people.forEach(function (p) {
+    var ava = h("span", { class: "ava" }, p.name.charAt(0)); ava.style.background = personColor(p);
+    box.appendChild(h("button", { class: "person", type: "button", "aria-pressed": String(p.id === me().id), onclick: function () { selectPerson(p.id); } },
+      ava, h("span", { class: "nm" }, p.name), h("span", { class: "kc num" }, totals(mealsOf(p.id)).kcal + " ккал")));
+  });
+}
 function renderRail() {
-  var n = norms(state.profile), t = totals(shownMeals()), frac = n.kcal ? t.kcal / n.kcal : 0, over = frac > 1.05;
+  renderFamily();
+  var cur = me(), n = norms(cur), t = totals(mealsOf(cur.id)), frac = n.kcal ? t.kcal / n.kcal : 0, over = frac > 1.05;
   var svg = $("#ring"), R = 54, C = 2 * Math.PI * R;
   clear(svg);
   svg.appendChild(svgEl("circle", { cx: 64, cy: 64, r: R, fill: "none", stroke: "var(--surface-2)", "stroke-width": 12 }));
-  svg.appendChild(svgEl("circle", { cx: 64, cy: 64, r: R, fill: "none", stroke: over ? "var(--warn)" : "var(--accent)", "stroke-width": 12, "stroke-linecap": "round", "stroke-dasharray": (Math.min(frac, 1) * C) + " " + C, transform: "rotate(-90 64 64)" }));
+  svg.appendChild(svgEl("circle", { cx: 64, cy: 64, r: R, fill: "none", stroke: over ? "var(--warn)" : personColor(cur), "stroke-width": 12, "stroke-linecap": "round", "stroke-dasharray": (Math.min(frac, 1) * C) + " " + C, transform: "rotate(-90 64 64)" }));
   var pct = svgEl("text", { x: 64, y: 67, "text-anchor": "middle", "font-size": 28, "font-weight": 500, fill: "var(--ink)", "font-family": "Rubik, Roboto, sans-serif" }); pct.textContent = Math.round(frac * 100) + "%";
   var sub = svgEl("text", { x: 64, y: 87, "text-anchor": "middle", "font-size": 11, fill: "var(--muted)" }); sub.textContent = "от нормы";
   svg.appendChild(pct); svg.appendChild(sub);
-  svg.setAttribute("aria-label", "Съедено " + t.kcal + " из " + n.kcal + " ккал");
+  svg.setAttribute("aria-label", cur.name + ": съедено " + t.kcal + " из " + n.kcal + " ккал");
+  $("#gauge-label").textContent = cur.name + " · калории";
   $("#kcal-line").textContent = t.kcal.toLocaleString("ru-RU");
   $("#kcal-norm").textContent = "из " + n.kcal.toLocaleString("ru-RU") + " ккал";
   var bars = $("#bars"); clear(bars);
@@ -573,8 +731,7 @@ function renderRail() {
     bars.appendChild(h("div", { class: "bar-row" }, h("span", { class: "name" }, m.name), h("span", { class: "val num" }, t[m.k] + " / " + n[m.k] + " г"), h("div", { class: "track" }, fill)));
   });
   var left = n.kcal - t.kcal;
-  $("#remain").textContent = !state.started && !state.meals.length ? "Показан пример. Добавьте свою еду, и цифры станут вашими."
-    : left >= 0 ? "Осталось " + left + " ккал: белки " + Math.max(0, n.p - t.p) + " г, жиры " + Math.max(0, n.f - t.f) + " г, углеводы " + Math.max(0, n.c - t.c) + " г."
+  $("#remain").textContent = left >= 0 ? "Осталось " + left + " ккал: белки " + Math.max(0, n.p - t.p) + " г, жиры " + Math.max(0, n.f - t.f) + " г, углеводы " + Math.max(0, n.c - t.c) + " г."
     : "Норма превышена на " + (-left) + " ккал.";
 }
 function tickClock() {
@@ -582,11 +739,16 @@ function tickClock() {
   $("#clock").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes());
   var ds = d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
   $("#date").textContent = ds.charAt(0).toUpperCase() + ds.slice(1);
-  if (dateKey() !== state.dayKey) { state.dayKey = dateKey(); state.meals = LS.get("day-" + state.dayKey, { meals: [] }).meals || []; renderRail(); renderTabs(); renderPanel(); }
+  if (dateKey() !== state.dayKey) { state.dayKey = dateKey(); if (Store.b === Remote) Remote.subDays(); renderAll(); }
 }
 function renderChips() {
   var box = $("#status-chips"); clear(box);
-  if (!state.settings.key) box.appendChild(h("span", { class: "chip bad" }, "Нет ключа ИИ"));
+  var s = state.sync;
+  if (s.mode === "on") box.appendChild(h("span", { class: "chip ok" }, "Семья онлайн"));
+  else if (s.mode === "connecting") box.appendChild(h("span", { class: "chip" }, "Синхронизация…"));
+  else if (s.mode === "signedout") box.appendChild(h("span", { class: "chip bad" }, "Не выполнен семейный вход"));
+  else if (s.mode === "error") box.appendChild(h("span", { class: "chip bad" }, "Синхронизация: ошибка"));
+  if (!state.ai.key) box.appendChild(h("span", { class: "chip bad" }, "Нет ключа ИИ"));
   if (navigator.onLine === false) box.appendChild(h("span", { class: "chip bad" }, "Нет интернета"));
   if (wake) box.appendChild(h("span", { class: "chip ok" }, "Экран не гаснет"));
 }
@@ -599,13 +761,18 @@ function renderAnswer() {
   if (state.analysis) { box.appendChild(renderAnalysis(state.analysis)); return; }
   var a = state.answer;
   if (!a) {
-    if (!state.settings.key) {
+    if (state.sync.mode === "signedout") {
+      box.appendChild(h("div", { class: "say" }, greeting() + "! Войдите в семейный аккаунт, чтобы данные были на всех устройствах."));
+      box.appendChild(h("div", { class: "tools" }, h("button", { class: "btn primary", type: "button", onclick: goSettings }, "Войти")));
+      return;
+    }
+    if (!state.ai.key) {
       box.appendChild(h("div", { class: "say" }, greeting() + "! Чтобы я заработал, вставьте ключ API."));
       box.appendChild(h("div", { class: "tools" }, h("button", { class: "btn primary", type: "button", onclick: goSettings }, "Открыть настройки")));
       return;
     }
-    box.appendChild(h("div", { class: "say" }, greeting() + "! Сфотографируйте тарелку — посчитаю КБЖУ и подскажу, что съесть дальше."));
-    box.appendChild(h("div", { class: "details" }, "Нажмите на микрофон и скажите, например: «подбери меню на остаток дня» или «я съела два яйца и тост»."));
+    box.appendChild(h("div", { class: "say" }, greeting() + ", " + me().name + "! Сфотографируйте тарелку — посчитаю КБЖУ и подскажу, что съесть дальше."));
+    box.appendChild(h("div", { class: "details" }, "Нажмите на микрофон и скажите, например: «подбери меню на остаток дня», «Ваня съел тарелку супа» или «ужин на всю семью»."));
     return;
   }
   if (a.q) box.appendChild(h("div", { class: "muted", style: "font-size:14px" }, "«" + a.q + "»"));
@@ -620,7 +787,7 @@ function renderAnswer() {
   if (a.details) box.appendChild(h("div", { class: "details" }, a.details));
   var tools = h("div", { class: "tools" });
   if (a.pending) tools.appendChild(h("button", { class: "btn small ghost", type: "button", onclick: cancelAll }, "Остановить"));
-  else if (synth && state.settings.voice) tools.appendChild(h("button", { class: "btn small ghost", type: "button", onclick: function () { speak(a.say); } }, "Повторить вслух"));
+  else if (synth && device.voice) tools.appendChild(h("button", { class: "btn small ghost", type: "button", onclick: function () { speak(a.say); } }, "Повторить вслух"));
   box.appendChild(tools);
 }
 function cancelAll() { if (askCtl) askCtl.abort(); if (photoCtl) photoCtl.abort(); askCtl = photoCtl = null; state.answer = null; state.analysis = null; setBusy(false); renderAnswer(); }
@@ -652,22 +819,26 @@ function renderAnalysis(an) {
   right.appendChild(portion);
   if (d.advice) right.appendChild(h("div", { class: "details" }, d.advice));
   if (d.confidence) right.appendChild(h("div", { class: "muted", style: "font-size:13px" }, "Точность оценки по фото: " + d.confidence + ". Вес и КБЖУ приблизительные."));
-  right.appendChild(h("div", { class: "tools" },
-    h("button", { class: "btn primary", type: "button", onclick: function () {
-      addMeal({ name: d.name || "Приём пищи", kcal: sc(t.kcal), p: sc(t.p), f: sc(t.f), c: sc(t.c), advice: d.advice, source: "photo" });
-      state.analysis = null; state.tab = "today"; state.answer = { say: "Записал в дневник. " + (d.say || "") };
-      renderAnswer(); renderTabs(); renderPanel(); toast("Добавлено в дневник");
-    } }, "Добавить в дневник"),
-    h("button", { class: "btn ghost", type: "button", onclick: function () { state.analysis = null; renderAnswer(); } }, "Не добавлять")));
+  var who = h("div", { class: "who" }, h("span", { class: "muted", style: "font-size:14px" }, "Записать:"));
+  state.people.forEach(function (p) {
+    var dot = h("span", { class: "dot" }); dot.style.background = personColor(p);
+    who.appendChild(h("button", { class: "btn" + (p.id === an.who ? " primary" : ""), type: "button", onclick: function () {
+      addMeal(p.id, { name: d.name || "Приём пищи", kcal: sc(t.kcal), p: sc(t.p), f: sc(t.f), c: sc(t.c), advice: d.advice, source: "photo" });
+      state.analysis = null; state.tab = "today"; state.answer = { say: "Записал: " + p.name + ". " + (d.say || "") };
+      renderAnswer(); renderTabs(); renderPanel(); toast("Добавлено в дневник: " + p.name);
+    } }, p.id === an.who ? null : dot, p.name));
+  });
+  right.appendChild(who);
+  right.appendChild(h("div", { class: "tools" }, h("button", { class: "btn small ghost", type: "button", onclick: function () { state.analysis = null; renderAnswer(); } }, "Не записывать")));
   return wrap;
 }
 
 /* ================= render: tabs ================= */
-var TABS = [{ id: "today", name: "Дневник" }, { id: "menu", name: "Меню" }, { id: "recipe", name: "Рецепт" }, { id: "shop", name: "Покупки" }, { id: "profile", name: "Мои нормы" }, { id: "settings", name: "Настройки" }];
+var TABS = [{ id: "today", name: "Дневник" }, { id: "menu", name: "Меню" }, { id: "recipe", name: "Рецепт" }, { id: "shop", name: "Покупки" }, { id: "profile", name: "Нормы" }, { id: "settings", name: "Настройки" }];
 function renderTabs() {
   var nav = $("#tabs"); clear(nav);
   TABS.forEach(function (t) {
-    var cnt = t.id === "shop" ? state.plan.shopping.filter(function (i) { return !i.done; }).length : t.id === "today" ? state.meals.length : 0;
+    var cnt = t.id === "shop" ? state.shopping.filter(function (i) { return !i.done; }).length : t.id === "today" ? mealsOf(me().id).length : 0;
     nav.appendChild(h("button", { role: "tab", type: "button", "aria-selected": String(state.tab === t.id), onclick: function () { state.tab = t.id; renderTabs(); renderPanel(); } }, t.name, cnt ? h("span", { class: "count num" }, cnt) : null));
   });
 }
@@ -676,50 +847,45 @@ function renderPanel() {
   var p = $("#panel"); clear(p);
   ({ today: panelToday, menu: panelMenu, recipe: panelRecipe, shop: panelShop, profile: panelProfile, settings: panelSettings }[state.tab] || panelToday)(p);
 }
+function renderAll() { renderRail(); renderTabs(); renderPanel(); renderAnswer(); renderChips(); }
+
 function panelToday(p) {
-  var list = shownMeals();
-  p.appendChild(h("div", { class: "panel-head" }, h("h2", {}, "Сегодня"), h("button", { class: "btn small", type: "button", onclick: function () { ask("Как я ем сегодня? Оцени и подскажи, что съесть до конца дня."); } }, "Оценить день")));
-  if (!state.started && !state.meals.length) p.appendChild(h("div", { class: "banner" }, h("span", {}, "Это пример дневника. Сфотографируйте свою еду или скажите, что съели, и пример исчезнет."),
-    h("button", { class: "btn small", type: "button", onclick: function () { markStarted(); renderRail(); renderPanel(); } }, "Убрать пример")));
+  var cur = me(), list = mealsOf(cur.id);
+  p.appendChild(h("div", { class: "panel-head" }, h("h2", {}, "Сегодня · " + cur.name), h("button", { class: "btn small", type: "button", onclick: function () { ask("Как " + cur.name + " ест сегодня? Оцени и подскажи, что съесть до конца дня."); } }, "Оценить день")));
   if (!list.length) p.appendChild(h("div", { class: "empty" }, h("div", {}, "Пока ничего не записано."), h("button", { class: "btn primary", type: "button", onclick: function () { $("#photo-input").click(); } }, "Сфотографировать еду")));
   else {
     var box = h("div");
     list.forEach(function (m) {
       var del = h("button", { class: "btn small ghost", type: "button" }, "Удалить"), armed = false;
       del.addEventListener("click", function () {
-        if (armed) { state.meals = state.meals.filter(function (x) { return x.id !== m.id; }); saveDay(); renderRail(); renderTabs(); renderPanel(); return; }
+        if (armed) { Store.removeMeal(cur.id, state.dayKey, m); return; }
         armed = true; del.textContent = "Точно удалить?"; setTimeout(function () { armed = false; del.textContent = "Удалить"; }, 3000);
       });
       box.appendChild(h("div", { class: "meal" }, h("div", { class: "time num" }, m.time),
-        h("div", {}, h("div", { class: "title" }, m.name, m.demo ? h("span", { class: "tag" }, "пример") : null), macrosLine(m)),
-        h("div", { class: "kcal num" }, num(m.kcal) + " ккал"),
-        m.advice ? h("div", { class: "advice" }, m.advice) : null,
-        m.demo ? null : h("div", { class: "acts" }, del)));
+        h("div", {}, h("div", { class: "title" }, m.name), macrosLine(m)), h("div", { class: "kcal num" }, num(m.kcal) + " ккал"),
+        m.advice ? h("div", { class: "advice" }, m.advice) : null, h("div", { class: "acts" }, del)));
     });
     p.appendChild(box);
   }
-  // last 7 days
-  var n = norms(state.profile), days = [], max = n.kcal;
+  var n = norms(cur), days = [], max = n.kcal;
   for (var i = 6; i >= 0; i--) {
-    var d = new Date(); d.setDate(d.getDate() - i); var k = dateKey(d);
-    var meals = k === state.dayKey ? state.meals : (LS.get("day-" + k, { meals: [] }).meals || []);
-    var kc = totals(meals).kcal; max = Math.max(max, kc);
+    var d = new Date(); d.setDate(d.getDate() - i); var k = dateKey(d), kc = totals(mealsOf(cur.id, k)).kcal; max = Math.max(max, kc);
     days.push({ k: k, kc: kc, label: d.toLocaleDateString("ru-RU", { weekday: "short" }) });
   }
   if (days.some(function (x) { return x.kc > 0; })) {
     var week = h("div", { class: "week", role: "img", "aria-label": "Калории за 7 дней" });
     days.forEach(function (x) {
-      var b = h("div", { class: "b" + (x.kc > n.kcal * 1.05 ? " over" : "") + (x.k === state.dayKey ? " today" : "") }); b.style.height = Math.max(2, x.kc / max * 90) + "px";
+      var b = h("div", { class: "b" + (x.kc > n.kcal * 1.05 ? " over" : "") + (x.k === state.dayKey ? " today" : "") }); b.style.height = Math.max(2, x.kc / max * 90) + "px"; b.style.background = personColor(cur);
       week.appendChild(h("div", { class: "col" }, h("span", { class: "v num" }, x.kc || ""), b, h("span", { class: "d" }, x.label)));
     });
     p.appendChild(h("hr")); p.appendChild(h("div", { class: "label" }, "Калории за неделю · норма " + n.kcal)); p.appendChild(week);
   }
 }
 function panelMenu(p) {
-  var menu = state.plan.menu;
-  p.appendChild(h("div", { class: "panel-head" }, h("h2", {}, menu ? menu.title : "Меню"), h("div", { class: "tools" },
-    h("button", { class: "btn small", type: "button", onclick: function () { ask("Подбери меню на остаток дня, чтобы попасть в мою норму КБЖУ"); } }, "На остаток дня"),
-    h("button", { class: "btn small", type: "button", onclick: function () { ask("Подбери меню на завтра на весь день под мою норму"); } }, "На завтра"))));
+  var cur = me(), menu = state.menus[cur.id];
+  p.appendChild(h("div", { class: "panel-head" }, h("h2", {}, (menu ? menu.title : "Меню") + " · " + cur.name), h("div", { class: "tools" },
+    h("button", { class: "btn small", type: "button", onclick: function () { ask("Подбери меню на остаток дня для " + cur.name + ", чтобы попасть в норму КБЖУ"); } }, "На остаток дня"),
+    h("button", { class: "btn small", type: "button", onclick: function () { ask("Подбери меню на завтра на весь день для " + cur.name + " под норму"); } }, "На завтра"))));
   if (!menu || !menu.meals || !menu.meals.length) { p.appendChild(h("div", { class: "empty" }, "Меню ещё не составлено. Нажмите кнопку выше или скажите «подбери меню».")); return; }
   if (menu.date && menu.date !== state.dayKey) p.appendChild(h("div", { class: "muted", style: "font-size:14px" }, "Составлено " + menu.date.split("-").reverse().join(".")));
   var box = h("div");
@@ -728,44 +894,46 @@ function panelMenu(p) {
       h("div", {}, h("div", { class: "title" }, m.name), macrosLine(m)), h("div", { class: "kcal num" }, m.kcal + " ккал"),
       m.note ? h("div", { class: "advice" }, m.note) : null,
       h("div", { class: "acts" }, h("button", { class: "btn small", type: "button", onclick: function () { ask("Дай рецепт: " + m.name); } }, "Рецепт"),
-        h("button", { class: "btn small ghost", type: "button", onclick: function () { addMeal({ name: m.name, kcal: m.kcal, p: m.p, f: m.f, c: m.c, source: "menu" }); toast("Записано в дневник"); } }, "Съела"))));
+        h("button", { class: "btn small ghost", type: "button", onclick: function () { addMeal(cur.id, { name: m.name, kcal: m.kcal, p: m.p, f: m.f, c: m.c, source: "menu" }); toast("Записано: " + cur.name); } }, "Съедено"))));
   });
   var t = totals(menu.meals);
   p.appendChild(box);
   p.appendChild(h("div", { class: "panel-head" }, h("span", { class: "muted num" }, "Всего по меню: " + t.kcal + " ккал · Б " + t.p + " · Ж " + t.f + " · У " + t.c),
-    h("button", { class: "btn small primary", type: "button", onclick: function () { ask("Составь список покупок для текущего меню"); } }, "Список покупок")));
+    h("button", { class: "btn small primary", type: "button", onclick: function () { ask("Составь список покупок для меню " + cur.name); } }, "Список покупок")));
 }
 function panelRecipe(p) {
-  var r = state.plan.recipe;
-  p.appendChild(h("div", { class: "panel-head" }, h("h2", {}, r ? r.title : "Рецепт"), h("button", { class: "btn small", type: "button", onclick: function () { ask("Что приготовить сейчас из простых продуктов, чтобы вписаться в мою норму?"); } }, "Предложи блюдо")));
+  var r = state.recipe;
+  p.appendChild(h("div", { class: "panel-head" }, h("h2", {}, r ? r.title : "Рецепт"), h("div", { class: "tools" },
+    h("button", { class: "btn small", type: "button", onclick: function () { ask("Что приготовить на ужин на всю семью, чтобы вписаться в нормы всех?"); } }, "Ужин на всю семью"),
+    h("button", { class: "btn small", type: "button", onclick: function () { ask("Что приготовить сейчас из простых продуктов для " + me().name + "?"); } }, "Блюдо для " + me().name))));
   if (!r) { p.appendChild(h("div", { class: "empty" }, "Спросите: «что приготовить на ужин?» или «рецепт сырников без сахара».")); return; }
   p.appendChild(h("div", { class: "meta num" }, r.time_min ? h("span", {}, r.time_min + " мин") : null, r.servings ? h("span", {}, r.servings + " порц.") : null, r.kcal ? h("span", {}, r.kcal + " ккал на порцию") : null));
   p.appendChild(macrosLine(r));
   var stepBtns = [];
+  function mark(i) { stepBtns.forEach(function (b, j) { b.classList.toggle("reading", j === i); }); }
   var steps = h("ol", { class: "steps" }, r.steps.map(function (s, i) {
     var b = h("button", { type: "button", onclick: function () { speakLines(["Шаг " + (i + 1) + ". " + s], function (k) { mark(k === -1 ? -1 : i); }); } }, h("b", {}, i + 1), h("span", {}, s));
     stepBtns.push(b); return h("li", {}, b);
   }));
-  function mark(i) { stepBtns.forEach(function (b, j) { b.classList.toggle("reading", j === i); }); }
   p.appendChild(h("div", { class: "recipe" },
     h("div", {}, h("div", { class: "label", style: "margin-bottom:8px" }, "Ингредиенты"), h("ul", {}, r.ingredients.map(function (i) { return h("li", {}, i.name, i.qty ? h("span", { class: "muted" }, " — " + i.qty) : null); }))),
     h("div", {}, h("div", { class: "label", style: "margin-bottom:8px" }, "Приготовление · нажмите на шаг, чтобы услышать"), steps)));
   p.appendChild(h("div", { class: "tools" },
-    h("button", { class: "btn small primary", type: "button", onclick: function () { addShopping(r.ingredients.filter(function (i) { return i.name; }).map(function (i) { return { id: uid(), name: i.name, qty: i.qty, group: "Для рецепта", done: false }; })); savePlan(); renderTabs(); toast("Ингредиенты добавлены в покупки"); } }, "Ингредиенты в покупки"),
+    h("button", { class: "btn small primary", type: "button", onclick: function () { var t0 = Date.now(); addShopping(r.ingredients.filter(function (i) { return i.name; }).map(function (i, k) { return { id: uid(), name: i.name, qty: i.qty, group: "Для рецепта", done: false, created: t0 + k }; })); toast("Ингредиенты добавлены в покупки"); } }, "Ингредиенты в покупки"),
     synth ? h("button", { class: "btn small", type: "button", onclick: function () {
       var lines = [r.title + ". Понадобится: " + r.ingredients.map(function (i) { return i.name + (i.qty ? ", " + i.qty : ""); }).join("; ") + "."].concat(r.steps.map(function (s, i) { return "Шаг " + (i + 1) + ". " + s; }));
       speakLines(lines, function (k) { mark(k <= 0 ? -1 : k - 1); });
     } }, "Прочитать всё вслух") : null,
-    h("button", { class: "btn small ghost", type: "button", onclick: function () { addMeal({ name: r.title, kcal: r.kcal, p: r.p, f: r.f, c: r.c, source: "recipe" }); toast("Порция записана в дневник"); } }, "Съела порцию")));
+    h("button", { class: "btn small ghost", type: "button", onclick: function () { addMeal(me().id, { name: r.title, kcal: r.kcal, p: r.p, f: r.f, c: r.c, source: "recipe" }); toast("Порция записана: " + me().name); } }, "Порция: " + me().name)));
 }
 function panelShop(p) {
-  var items = state.plan.shopping;
-  p.appendChild(h("div", { class: "panel-head" }, h("h2", {}, "Покупки"), h("div", { class: "tools" },
-    items.some(function (i) { return i.done; }) ? h("button", { class: "btn small", type: "button", onclick: function () { state.plan.shopping = items.filter(function (i) { return !i.done; }); savePlan(); renderTabs(); renderPanel(); } }, "Убрать купленное") : null,
-    h("button", { class: "btn small", type: "button", onclick: function () { ask("Составь список покупок на неделю под мою норму: простые продукты для завтраков, обедов и ужинов"); } }, "На неделю"))));
+  var items = state.shopping;
+  p.appendChild(h("div", { class: "panel-head" }, h("h2", {}, "Покупки для семьи"), h("div", { class: "tools" },
+    items.some(function (i) { return i.done; }) ? h("button", { class: "btn small", type: "button", onclick: function () { Store.deleteShopItems(items.filter(function (i) { return i.done; }).map(function (i) { return i.id; })); } }, "Убрать купленное") : null,
+    h("button", { class: "btn small", type: "button", onclick: function () { ask("Составь список покупок на неделю для всей семьи под нормы: простые продукты для завтраков, обедов и ужинов"); } }, "На неделю"))));
   var input = h("input", { id: "shop-add", type: "text", placeholder: "Добавить продукт", "aria-label": "Добавить продукт" });
   var form = h("form", { class: "add-row" }, input, h("button", { class: "btn small", type: "submit" }, "Добавить"));
-  form.addEventListener("submit", function (e) { e.preventDefault(); var v = input.value.trim(); if (!v) return; addShopping([{ id: uid(), name: v.slice(0, 100), qty: "", group: "Другое", done: false }]); savePlan(); renderTabs(); renderPanel(); });
+  form.addEventListener("submit", function (e) { e.preventDefault(); var v = input.value.trim(); if (!v) return; addShopping([{ id: uid(), name: v.slice(0, 100), qty: "", group: "Другое", done: false, created: Date.now() }]); input.value = ""; });
   p.appendChild(form);
   if (!items.length) { p.appendChild(h("div", { class: "empty" }, "Список пуст. Попросите составить его по меню или рецепту.")); return; }
   var groups = {}, order = [];
@@ -774,44 +942,92 @@ function panelShop(p) {
     var box = h("div", { class: "shop-group" }, h("h3", {}, g));
     groups[g].forEach(function (i) {
       var id = "s-" + i.id, cb = h("input", { type: "checkbox", id: id }); cb.checked = !!i.done;
-      cb.addEventListener("change", function () { i.done = cb.checked; savePlan(); renderTabs(); renderPanel(); });
+      cb.addEventListener("change", function () { Store.saveShopItem(Object.assign({}, i, { done: cb.checked })); });
       box.appendChild(h("div", { class: "shop-item" + (i.done ? " done" : "") }, cb, h("label", { for: id }, i.name), i.qty ? h("span", { class: "qty" }, i.qty) : null));
     });
     p.appendChild(box);
   });
 }
+var profT;
 function panelProfile(p) {
-  var pr = state.profile;
-  p.appendChild(h("h2", {}, "Мои нормы"));
-  function field(label, el, wide) { return h("label", { class: "field" + (wide ? " wide" : "") }, h("span", { class: "label" }, label), el); }
-  function numIn(k, min, max) { var e = h("input", { id: "pf-" + k, type: "number", inputmode: "numeric", min: min, max: max }); e.value = pr[k]; e.addEventListener("input", function () { var v = Number(e.value); if (v >= min && v <= max) { pr[k] = v; changed(); } }); return e; }
+  var pr = Object.assign({}, me());
+  var child = isChild(pr);
+  p.appendChild(h("h2", {}, "Нормы · " + pr.name));
+  function field(label, el) { return h("label", { class: "field" }, h("span", { class: "label" }, label), el); }
+  function changed(rerender) { clearTimeout(profT); profT = setTimeout(function () { Store.savePerson(pr); }, 600); tiles(); if (rerender && isChild(pr) !== child) { Store.savePerson(pr); } }
+  function numIn(k, min, max) { var e = h("input", { id: "pf-" + k, type: "number", inputmode: "numeric", min: min, max: max }); e.value = pr[k]; e.addEventListener("input", function () { var v = Number(e.value); if (v >= min && v <= max) { pr[k] = v; changed(k === "age"); } }); return e; }
   function sel(k, opts) { var e = h("select", { id: "pf-" + k }, Object.keys(opts).map(function (v) { return h("option", { value: v }, opts[v]); })); e.value = String(pr[k]); e.addEventListener("change", function () { pr[k] = k === "activity" ? Number(e.value) : e.value; changed(); }); return e; }
+  var name = h("input", { id: "pf-name", type: "text", maxlength: 20 }); name.value = pr.name;
+  name.addEventListener("input", function () { var v = name.value.trim(); if (v) { pr.name = v; changed(); } });
   var normBox = h("div", { class: "norms" });
   function tiles() { var nn = norms(pr); clear(normBox); [["Калории", nn.kcal, "ккал"], ["Белки", nn.p, "г"], ["Жиры", nn.f, "г"], ["Углеводы", nn.c, "г"]].forEach(function (x) { normBox.appendChild(h("div", { class: "norm" }, h("div", { class: "label" }, x[0]), h("div", { class: "big num" }, x[1], h("span", { class: "muted", style: "font-size:14px" }, " " + x[2])))); }); }
-  function changed() { saveProfile(); renderRail(); tiles(); }
-  p.appendChild(h("div", { class: "form" }, field("Пол", sel("sex", { f: "Женский", m: "Мужской" })), field("Возраст, лет", numIn("age", 12, 100)), field("Рост, см", numIn("height", 120, 230)),
-    field("Вес, кг", numIn("weight", 30, 250)), field("Активность", sel("activity", ACT)), field("Цель", sel("goal", GOAL))));
+  p.appendChild(h("div", { class: "form" }, field("Имя", name), field("Пол", sel("sex", { f: "Женский", m: "Мужской" })), field("Возраст, лет", numIn("age", 2, 100)),
+    field("Рост, см", numIn("height", 80, 230)), field("Вес, кг", numIn("weight", 10, 250)),
+    (!child || Number(pr.age) >= 14) ? field("Активность", sel("activity", ACT)) : null, child ? null : field("Цель", sel("goal", GOAL))));
   tiles();
   p.appendChild(h("div", { class: "label" }, "Суточная норма")); p.appendChild(normBox);
-  p.appendChild(h("p", { class: "note" }, "Калории — по формуле Миффлина — Сан Жеора с учётом активности и цели. Белок 1,5–1,8 г на кг веса, жиры 0,9 г на кг, остальное — углеводы. Это ориентир, а не медицинская рекомендация."));
+  p.appendChild(h("p", { class: "note" }, child
+    ? (Number(pr.age) >= 14
+      ? "Для подростков калории считаются по росту, весу и нагрузке, без дефицита. Белок 1,6 г на кг веса при тренировках, жиры 30% калорий, остальное — углеводы (топливо для спорта). Помощник не предлагает подросткам диет."
+      : "Для детей норма берётся по возрасту (ориентировочные возрастные нормы): 14% калорий — белки, 30% — жиры, остальное — углеводы. Помощник не предлагает детям диет.")
+    : "Калории — по формуле Миффлина — Сан Жеора с учётом активности и цели. Белок 1,5–1,8 г на кг веса, жиры 0,9 г на кг, остальное — углеводы. Это ориентир, а не медицинская рекомендация."));
+  p.appendChild(h("p", { class: "note" }, "Нормы другого члена семьи — нажмите на его имя слева."));
+}
+
+function authError(e) {
+  var c = (e && e.code) || "";
+  return ({ "auth/invalid-email": "Неправильный адрес почты.", "auth/user-not-found": "Такого семейного аккаунта нет. Нажмите «Создать семейный аккаунт».", "auth/wrong-password": "Неверный пароль.",
+    "auth/invalid-credential": "Неверная почта или пароль.", "auth/invalid-login-credentials": "Неверная почта или пароль.", "auth/email-already-in-use": "Такой аккаунт уже есть — нажмите «Войти».",
+    "auth/weak-password": "Пароль слишком короткий: нужно минимум 6 символов.", "auth/network-request-failed": "Нет связи. Проверьте интернет.",
+    "auth/too-many-requests": "Слишком много попыток. Подождите несколько минут.", "auth/operation-not-allowed": "Вход по почте не включён в Firebase (Authentication → Email/Password)." })[c] || "Не получилось: " + c;
 }
 function panelSettings(p) {
-  var s = state.settings;
+  var s = state.ai;
   p.appendChild(h("h2", {}, "Настройки"));
   function field(label, el, wide) { return h("label", { class: "field" + (wide ? " wide" : "") }, h("span", { class: "label" }, label), el); }
+
+  // family sync
+  p.appendChild(h("div", { class: "label" }, "Семейная синхронизация"));
+  if (!CFG) {
+    p.appendChild(h("p", { class: "note" }, "Синхронизация ещё не подключена: нужен проект Firebase (см. README). Пока все данные хранятся только на этом устройстве."));
+  } else if (state.user) {
+    p.appendChild(h("div", { class: "banner" }, h("span", {}, "Вход выполнен: " + (state.user.email || "") + ". " + state.sync.text),
+      h("button", { class: "btn small", type: "button", onclick: function () { Remote.auth.signOut(); } }, "Выйти")));
+  } else {
+    var em = h("input", { id: "au-email", type: "email", autocomplete: "username", placeholder: "семейная почта" });
+    var pw = h("input", { id: "au-pass", type: "password", autocomplete: "current-password", placeholder: "пароль, минимум 6 символов" });
+    var msg = h("span", { class: "muted", style: "font-size:14px" }, state.sync.mode === "error" ? state.sync.text : "");
+    function go(fn) {
+      if (!Remote.ready) { msg.className = "err"; msg.textContent = "Firebase ещё загружается или недоступен."; return; }
+      msg.className = "muted"; msg.textContent = "Подождите…";
+      fn(em.value.trim(), pw.value).then(function () { msg.textContent = ""; }).catch(function (e) { msg.className = "err"; msg.textContent = authError(e); });
+    }
+    p.appendChild(h("div", { class: "form" }, field("Почта", em), field("Пароль", pw)));
+    p.appendChild(h("div", { class: "tools" },
+      h("button", { class: "btn small primary", type: "button", onclick: function () { go(function (a, b) { return Remote.auth.signInWithEmailAndPassword(a, b); }); } }, "Войти"),
+      h("button", { class: "btn small", type: "button", onclick: function () { go(function (a, b) { return Remote.auth.createUserWithEmailAndPassword(a, b); }); } }, "Создать семейный аккаунт"),
+      h("button", { class: "btn small ghost", type: "button", onclick: function () {
+        if (!Remote.ready || !em.value.trim()) { msg.className = "err"; msg.textContent = "Введите почту, на неё придёт ссылка для смены пароля."; return; }
+        Remote.auth.sendPasswordResetEmail(em.value.trim()).then(function () { msg.className = "muted"; msg.textContent = "Письмо для смены пароля отправлено."; }).catch(function (e) { msg.className = "err"; msg.textContent = authError(e); });
+      } }, "Забыли пароль?"), msg));
+    p.appendChild(h("p", { class: "note" }, "Один аккаунт на всю семью. Создайте его один раз, потом входите им на планшете и телефонах. Папа, Мама и Ваня — профили внутри него."));
+  }
+  p.appendChild(h("hr"));
+
+  // AI
   var prov = h("select", { id: "st-provider" }, h("option", { value: "openai" }, "OpenAI (или совместимый сервис)"), h("option", { value: "claude" }, "Claude (Anthropic)")); prov.value = s.provider;
-  var key = h("input", { id: "st-key", type: "password", autocomplete: "off", placeholder: s.provider === "claude" ? "sk-ant-…" : "sk-…" }); key.value = s.key;
-  var model = h("input", { id: "st-model", type: "text", list: "models" }); model.value = s.model;
+  var key = h("input", { id: "st-key", type: "password", autocomplete: "off", placeholder: s.provider === "claude" ? "sk-ant-…" : "sk-…" }); key.value = s.key || "";
+  var model = h("input", { id: "st-model", type: "text", list: "models" }); model.value = s.model || "";
   var models = h("datalist", { id: "models" }, (s.provider === "claude" ? ["claude-sonnet-5-5", "claude-haiku-5-5"] : ["gpt-4.1-mini", "gpt-4o-mini", "gpt-4.1", "gpt-4o"]).map(function (m) { return h("option", { value: m }); }));
-  var base = h("input", { id: "st-base", type: "url" }); base.value = s.baseUrl;
-  var showKey = h("button", { class: "btn small ghost", type: "button", onclick: function () { key.type = key.type === "password" ? "text" : "password"; } }, "Показать");
-  prov.addEventListener("change", function () { s.provider = prov.value; s.model = s.provider === "claude" ? "claude-sonnet-5-5" : DEFAULT_SETTINGS.model; saveSettings(); renderPanel(); });
-  key.addEventListener("change", function () { s.key = key.value.trim(); saveSettings(); renderChips(); renderAnswer(); });
-  model.addEventListener("change", function () { s.model = model.value.trim() || (s.provider === "claude" ? "claude-sonnet-5-5" : DEFAULT_SETTINGS.model); saveSettings(); });
-  base.addEventListener("change", function () { s.baseUrl = base.value.trim() || DEFAULT_SETTINGS.baseUrl; saveSettings(); });
+  var base = h("input", { id: "st-base", type: "url" }); base.value = s.baseUrl || DEFAULT_AI.baseUrl;
+  function saveAI(patch) { var n = Object.assign({}, state.ai, patch); state.ai = n; Store.saveAI(n); renderChips(); }
+  prov.addEventListener("change", function () { saveAI({ provider: prov.value, model: prov.value === "claude" ? "claude-sonnet-5-5" : DEFAULT_AI.model }); renderPanel(); });
+  key.addEventListener("change", function () { saveAI({ key: key.value.trim() }); renderAnswer(); });
+  model.addEventListener("change", function () { saveAI({ model: model.value.trim() || (s.provider === "claude" ? "claude-sonnet-5-5" : DEFAULT_AI.model) }); });
+  base.addEventListener("change", function () { saveAI({ baseUrl: base.value.trim() || DEFAULT_AI.baseUrl }); });
   var result = h("span", { class: "muted", style: "font-size:14px" });
   var test = h("button", { class: "btn small primary", type: "button", onclick: function () {
-    s.key = key.value.trim(); saveSettings(); renderChips();
+    if (key.value.trim() !== (state.ai.key || "")) saveAI({ key: key.value.trim() });
     result.className = "muted"; result.textContent = "Проверяю…"; test.disabled = true;
     aiJSON('Ответь JSON {"ok": true}', null).then(function (r) { result.className = ""; result.textContent = r && r.ok ? "Работает ✓" : "Ответ получен, ключ работает."; renderAnswer(); })
       .catch(function (e) { result.className = "err"; result.textContent = (e && e.message) || "Ошибка"; })
@@ -819,64 +1035,75 @@ function panelSettings(p) {
   } }, "Проверить ключ");
   p.appendChild(h("div", { class: "label" }, "Искусственный интеллект"));
   p.appendChild(h("div", { class: "form" }, field("Сервис", prov), field("Модель (с поддержкой фото)", h("div", {}, model, models)),
-    field("Ключ API", h("div", { class: "add-row" }, key, showKey), true),
+    field("Ключ API", h("div", { class: "add-row" }, key, h("button", { class: "btn small ghost", type: "button", onclick: function () { key.type = key.type === "password" ? "text" : "password"; } }, "Показать")), true),
     s.provider === "openai" ? field("Адрес сервера", base, true) : null));
   p.appendChild(h("div", { class: "tools" }, test, result));
-  p.appendChild(h("p", { class: "note" }, "Ключ хранится только на этом планшете и отправляется только выбранному сервису. Поставьте месячный лимит расходов в кабинете сервиса. Адрес сервера меняйте, только если пользуетесь совместимым прокси."));
+  p.appendChild(h("p", { class: "note" }, state.user ? "Ключ хранится в семейном аккаунте: достаточно вставить его один раз, и он появится на всех устройствах семьи." : "Ключ хранится только на этом устройстве. Поставьте месячный лимит расходов в кабинете сервиса."));
   p.appendChild(h("hr"));
-  p.appendChild(h("div", { class: "label" }, "Голос и экран"));
+
+  // voice and screen (this device only)
+  p.appendChild(h("div", { class: "label" }, "Голос и экран (для этого устройства)"));
   var vs = ruVoices();
-  var voiceSel = h("select", { id: "st-voice" }, h("option", { value: "" }, vs.length ? "Голос по умолчанию" : "Русские голоса не найдены"), vs.map(function (v) { return h("option", { value: v.name }, v.name); })); voiceSel.value = s.voiceName;
-  voiceSel.addEventListener("change", function () { s.voiceName = voiceSel.value; saveSettings(); speak("Привет! Так звучит мой голос."); });
-  var rate = h("select", { id: "st-rate" }, [["0.85", "Медленнее"], ["1", "Обычно"], ["1.15", "Быстрее"]].map(function (x) { return h("option", { value: x[0] }, x[1]); })); rate.value = String(s.rate);
-  rate.addEventListener("change", function () { s.rate = Number(rate.value); saveSettings(); speak("Привет! Так звучит мой голос."); });
-  var theme = h("select", { id: "st-theme" }, h("option", { value: "auto" }, "Как в системе"), h("option", { value: "light" }, "Светлая"), h("option", { value: "dark" }, "Тёмная")); theme.value = s.theme;
-  theme.addEventListener("change", function () { s.theme = theme.value; saveSettings(); applyTheme(); });
+  var voiceSel = h("select", { id: "st-voice" }, h("option", { value: "" }, vs.length ? "Голос по умолчанию" : "Русские голоса не найдены"), vs.map(function (v) { return h("option", { value: v.name }, v.name); })); voiceSel.value = device.voiceName;
+  voiceSel.addEventListener("change", function () { device.voiceName = voiceSel.value; saveDevice(); speak("Привет! Так звучит мой голос."); });
+  var rate = h("select", { id: "st-rate" }, [["0.85", "Медленнее"], ["1", "Обычно"], ["1.15", "Быстрее"]].map(function (x) { return h("option", { value: x[0] }, x[1]); })); rate.value = String(device.rate);
+  rate.addEventListener("change", function () { device.rate = Number(rate.value); saveDevice(); speak("Привет! Так звучит мой голос."); });
+  var theme = h("select", { id: "st-theme" }, h("option", { value: "auto" }, "Как в системе"), h("option", { value: "light" }, "Светлая"), h("option", { value: "dark" }, "Тёмная")); theme.value = device.theme;
+  theme.addEventListener("change", function () { device.theme = theme.value; saveDevice(); applyTheme(); });
   p.appendChild(h("div", { class: "form" }, field("Голос помощника", voiceSel), field("Скорость речи", rate), field("Тема", theme)));
   p.appendChild(h("p", { class: "note" }, (SR ? "Распознавание речи: есть. " : "Распознавание речи в этом браузере недоступно — используйте микрофон на клавиатуре. ") +
     (synth ? "Озвучка: есть. Если голос не русский, установите «Синтез речи Google» и русский язык в настройках Android." : "Озвучка недоступна.")));
-  p.appendChild(h("hr"));
-  var wipe = h("button", { class: "btn small ghost", type: "button" }, "Очистить дневник за сегодня"), armed = false;
-  wipe.addEventListener("click", function () { if (!armed) { armed = true; wipe.textContent = "Точно очистить?"; setTimeout(function () { armed = false; wipe.textContent = "Очистить дневник за сегодня"; }, 3000); return; } state.meals = []; saveDay(); renderRail(); renderTabs(); toast("Дневник за сегодня очищен"); wipe.textContent = "Очистить дневник за сегодня"; armed = false; });
-  p.appendChild(h("div", { class: "tools" }, wipe));
 }
 
 /* ================= controls ================= */
 var MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
 var SPIN = '<path d="M12 3a9 9 0 1 0 9 9"/>';
 function setBusy(b) { state.busy = b; $("#orb").classList.toggle("thinking", b); $("#orb-icon").innerHTML = b ? SPIN : MIC; $("#ask-send").disabled = b; $("#orb").setAttribute("aria-label", b ? "Остановить" : "Говорить"); }
-function renderVoiceBtn() { var b = $("#voice-btn"); b.hidden = !synth; b.textContent = state.settings.voice ? "Голос: вкл" : "Голос: выкл"; b.setAttribute("aria-pressed", String(state.settings.voice)); }
-function applyTheme() { var t = state.settings.theme; if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t); }
-var QUICK = ["Подбери меню на остаток дня", "Что приготовить на ужин?", "Составь список покупок", "Чего мне не хватает сегодня?", "Идея полезного перекуса"];
+function renderVoiceBtn() { var b = $("#voice-btn"); b.hidden = !synth; b.textContent = device.voice ? "Голос: вкл" : "Голос: выкл"; b.setAttribute("aria-pressed", String(device.voice)); }
+function applyTheme() { var t = device.theme; if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t); }
+var QUICK = ["Подбери меню на остаток дня", "Ужин на всю семью", "Составь список покупок", "Чего мне не хватает сегодня?", "Идея полезного перекуса"];
 function renderQuick() { var q = $("#quick"); clear(q); QUICK.forEach(function (t) { q.appendChild(h("button", { type: "button", onclick: function () { ask(t); } }, t)); }); }
 
 $("#ask-form").addEventListener("submit", function (e) { e.preventDefault(); var v = $("#ask-input").value; $("#ask-input").value = ""; $("#ask-input").blur(); ask(v); });
 $("#orb").addEventListener("click", function () { if (state.busy) { cancelAll(); return; } startListening(); });
 $("#photo-btn").addEventListener("click", function () { $("#photo-input").click(); });
 $("#photo-input").addEventListener("change", function (e) { var f = e.target.files && e.target.files[0]; e.target.value = ""; analyzePhoto(f); });
-$("#voice-btn").addEventListener("click", function () { state.settings.voice = !state.settings.voice; if (!state.settings.voice) stopSpeech(); saveSettings(); renderVoiceBtn(); renderAnswer(); });
+$("#voice-btn").addEventListener("click", function () { device.voice = !device.voice; if (!device.voice) stopSpeech(); saveDevice(); renderVoiceBtn(); renderAnswer(); });
 $("#full-btn").addEventListener("click", function () {
   var d = document, el = d.documentElement;
   if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
-  else { var req = el.requestFullscreen || el.webkitRequestFullscreen; if (req) { var r = req.call(el); if (r && r.catch) r.catch(function () {}); } }
+  else { var req = el.requestFullscreen || el.webkitRequestFullscreen; if (req) { var r = req.call(el); if (r && r.catch) r.catch(noop); } }
 });
 document.addEventListener("fullscreenchange", function () { $("#full-btn").textContent = document.fullscreenElement ? "Обычный режим" : "Во весь экран"; });
 window.addEventListener("online", renderChips); window.addEventListener("offline", renderChips);
 
-/* keep the screen on */
 var wake = null;
 function keepAwake() {
   if (wake || document.visibilityState !== "visible" || !navigator.wakeLock) return;
-  navigator.wakeLock.request("screen").then(function (w) { wake = w; renderChips(); w.addEventListener("release", function () { wake = null; renderChips(); }); }).catch(function () {});
+  navigator.wakeLock.request("screen").then(function (w) { wake = w; renderChips(); w.addEventListener("release", function () { wake = null; renderChips(); }); }).catch(noop);
 }
 document.addEventListener("visibilitychange", keepAwake);
 document.addEventListener("click", keepAwake);
 
+/* ================= handlers from storage ================= */
+var renderQ = false;
+function scheduleRender() { if (renderQ) return; renderQ = true; setTimeout(function () { renderQ = false; renderRail(); renderTabs(); if (!(state.tab === "profile" || state.tab === "settings") || !isTyping()) renderPanel(); renderChips(); }, 30); }
+H = {
+  people: function (list) { state.people = list; if (!personById(device.pid)) { device.pid = list[0].id; saveDevice(); } scheduleRender(); },
+  days: function (m) { state.days = m; scheduleRender(); },
+  menus: function (m) { state.menus = m || {}; scheduleRender(); },
+  recipe: function (r) { state.recipe = r || null; scheduleRender(); },
+  shopping: function (l) { state.shopping = l || []; scheduleRender(); },
+  ai: function (a) { state.ai = Object.assign({}, DEFAULT_AI, a || {}); scheduleRender(); if (!state.answer && !state.analysis) renderAnswer(); },
+};
+
 /* ================= boot ================= */
-cleanupOldDays(); applyTheme();
+applyTheme();
+Store.use(Local);
 tickClock(); setInterval(tickClock, 5000);
-renderRail(); renderQuick(); renderTabs(); renderPanel(); renderAnswer(); renderVoiceBtn(); renderChips(); setBusy(false); keepAwake();
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
+renderQuick(); renderVoiceBtn(); setBusy(false); renderAll(); keepAwake();
+if (CFG) Remote.init();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(noop);
 })();
 </script>
 </body>

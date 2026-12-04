@@ -1,7 +1,7 @@
 // Keeps the app shell on the tablet so it opens even when Wi-Fi drops.
 // AI requests always go to the network and are never cached.
-var CACHE = "kitchen-v1";
-var SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+var CACHE = "kitchen-v2";
+var SHELL = ["./", "./index.html", "./firebase-config.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
@@ -15,8 +15,8 @@ self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET") return;
   var url = new URL(req.url);
-  var isFont = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
-  if (url.origin !== location.origin && !isFont) return;
+  var isStatic = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname) || (url.hostname === "www.gstatic.com" && url.pathname.indexOf("/firebasejs/") === 0);
+  if (url.origin !== location.origin && !isStatic) return;
   // network first (so updates arrive), cache as fallback
   e.respondWith(fetch(req).then(function (res) {
     if (res && (res.ok || res.type === "opaque")) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
