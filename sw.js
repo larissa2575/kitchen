@@ -1,6 +1,6 @@
 // Keeps the app shell on the tablet so it opens even when Wi-Fi drops.
 // AI requests always go to the network and are never cached.
-var CACHE = "kitchen-v2";
+var CACHE = "kitchen-v3";
 var SHELL = ["./", "./index.html", "./firebase-config.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function (e) {
