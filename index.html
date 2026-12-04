@@ -291,6 +291,7 @@ var DEFAULT_PEOPLE = [
 ];
 var ACT = { "1.2": "минимальная", "1.375": "лёгкая (1–3 тренировки)", "1.55": "средняя (3–5 тренировок)", "1.725": "высокая (6–7 тренировок)" };
 var GOAL = { lose: "снижение веса", keep: "поддержание", gain: "набор массы" };
+var TEEN_GOAL = { keep: "поддержание", gain: "набор мышечной массы" };
 function isChild(p) { return Number(p.age) < 18; }
 function norms(p) {
   var w = Number(p.weight) || 60, ht = Number(p.height) || 165, a = Number(p.age) || 30, m = p.sex === "m", kcal, prot, fat;
@@ -301,8 +302,9 @@ function norms(p) {
   } else if (a < 18) {
     // teens: energy from body size and training load, never a deficit
     var tb = 10 * w + 6.25 * ht - 5 * a + (m ? 5 : -161);
-    kcal = Math.round(tb * (Number(p.activity) || 1.55) / 10) * 10;
-    prot = Math.round(w * (Number(p.activity) >= 1.55 ? 1.6 : 1.2));
+    var gain = p.goal === "gain"; // teens: only maintenance or muscle gain, never a deficit
+    kcal = Math.round(tb * (Number(p.activity) || 1.55) * (gain ? 1.1 : 1) / 10) * 10;
+    prot = Math.round(w * (gain ? 1.8 : Number(p.activity) >= 1.55 ? 1.6 : 1.2));
     fat = Math.round(kcal * 0.30 / 9);
   } else {
     var bmr = 10 * w + 6.25 * ht - 5 * a + (m ? 5 : -161);
@@ -574,7 +576,7 @@ function startListening() {
 
 /* ================= assistant ================= */
 function personLine(p) {
-  return p.name + " (" + (p.sex === "m" ? "м" : "ж") + ", " + p.age + " лет, " + p.height + " см, " + p.weight + " кг" + (isChild(p) ? (Number(p.age) >= 14 ? ", подросток" + (Number(p.activity) >= 1.725 ? ", спортсмен, активность: " + (ACT[String(p.activity)] || p.activity) : ", активность: " + (ACT[String(p.activity)] || p.activity)) : ", ребёнок") : ", активность: " + (ACT[String(p.activity)] || p.activity) + ", цель: " + GOAL[p.goal]) + ")";
+  return p.name + " (" + (p.sex === "m" ? "м" : "ж") + ", " + p.age + " лет, " + p.height + " см, " + p.weight + " кг" + (isChild(p) ? (Number(p.age) >= 14 ? ", подросток" + (Number(p.activity) >= 1.725 ? ", спортсмен" : "") + ", активность: " + (ACT[String(p.activity)] || p.activity) + ", цель: " + (p.goal === "gain" ? TEEN_GOAL.gain : TEEN_GOAL.keep) : ", ребёнок") : ", активность: " + (ACT[String(p.activity)] || p.activity) + ", цель: " + GOAL[p.goal]) + ")";
 }
 function context() {
   var cur = me(), n = norms(cur), list = mealsOf(cur.id), t = totals(list);
@@ -963,12 +965,13 @@ function panelProfile(p) {
   function tiles() { var nn = norms(pr); clear(normBox); [["Калории", nn.kcal, "ккал"], ["Белки", nn.p, "г"], ["Жиры", nn.f, "г"], ["Углеводы", nn.c, "г"]].forEach(function (x) { normBox.appendChild(h("div", { class: "norm" }, h("div", { class: "label" }, x[0]), h("div", { class: "big num" }, x[1], h("span", { class: "muted", style: "font-size:14px" }, " " + x[2])))); }); }
   p.appendChild(h("div", { class: "form" }, field("Имя", name), field("Пол", sel("sex", { f: "Женский", m: "Мужской" })), field("Возраст, лет", numIn("age", 2, 100)),
     field("Рост, см", numIn("height", 80, 230)), field("Вес, кг", numIn("weight", 10, 250)),
-    (!child || Number(pr.age) >= 14) ? field("Активность", sel("activity", ACT)) : null, child ? null : field("Цель", sel("goal", GOAL))));
+    (!child || Number(pr.age) >= 14) ? field("Активность", sel("activity", ACT)) : null,
+    !child ? field("Цель", sel("goal", GOAL)) : Number(pr.age) >= 14 ? field("Цель", sel("goal", TEEN_GOAL)) : null));
   tiles();
   p.appendChild(h("div", { class: "label" }, "Суточная норма")); p.appendChild(normBox);
   p.appendChild(h("p", { class: "note" }, child
     ? (Number(pr.age) >= 14
-      ? "Для подростков калории считаются по росту, весу и нагрузке, без дефицита. Белок 1,6 г на кг веса при тренировках, жиры 30% калорий, остальное — углеводы (топливо для спорта). Помощник не предлагает подросткам диет."
+      ? "Для подростков калории считаются по росту, весу и нагрузке, без дефицита. Белок 1,6 г на кг веса при тренировках, при наборе мышечной массы — +10% калорий и 1,8 г белка на кг. Жиры 30% калорий, остальное — углеводы (топливо для спорта). Снижения веса для подростков нет: помощник не предлагает им диет."
       : "Для детей норма берётся по возрасту (ориентировочные возрастные нормы): 14% калорий — белки, 30% — жиры, остальное — углеводы. Помощник не предлагает детям диет.")
     : "Калории — по формуле Миффлина — Сан Жеора с учётом активности и цели. Белок 1,5–1,8 г на кг веса, жиры 0,9 г на кг, остальное — углеводы. Это ориентир, а не медицинская рекомендация."));
   p.appendChild(h("p", { class: "note" }, "Нормы другого члена семьи — нажмите на его имя слева."));
